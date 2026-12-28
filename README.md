@@ -1,73 +1,66 @@
-# anime-character-director
+# Anime Character Director
 
-**Current release: `v1.4.0` · `ANIME_CHARACTER_DIRECTOR = RELEASED`**
+Design original 2D game characters in Codex. Start with a single detail, choose how much you want to direct, and generate a full-body illustration with `$imagegen`.
 
-Design an original 2D game character in Codex. Describe one memorable detail, choose how much you want to direct, and let the Skill turn the idea into a full-body illustration with `$imagegen`.
+[Quick start](#quick-start) · [Installation](#installation) · [What's new in v1.4.0](#whats-new-in-v140) · [Changelog](CHANGELOG.md)
 
-用一句话说出角色最值得记住的地方。你可以让 AI 完成设计，也可以亲自挑选轮廓、服装与动作，再由 Codex 生成完整立绘。
+## One character, four rendering styles
 
-[Quick start / 快速上手](#quick-start) · [Installation / 安装](#installation) · [Changelog / 更新记录](CHANGELOG.md)
+> A timekeeper slips one hand into her pocket. From the other, a brass watch hangs by a fine chain. She looks up as if someone’s last minute has just run out.
 
-## v1.4.0 · Creativity-First
-
-> 她捏着一只黄铜怀表，像在等某个人的最后一分钟。铜橘色高马尾麻花辫，钴蓝短西装，单腿黑丝，微错步站立。
-
-The Skill writes a `CreativeBrief` and can propose distinct character and art directions. Python carries the original request through compilation, locks explicit choices and checks technical constraints. A prop or gesture can reach the image prompt even when the extractor has no matching field.
-
-模型先设计角色，再把创意简报和候选方向交给 Python。即使某个细节没有命中提取规则，用户原文仍会进入生图提示词。明确指定的服装、道具和姿态优先于自动建议。
-
-- **Two prompts / 双轨提示词** — `PromptBundle.prompt` records the design for review. `image_request["prompt_text"]` gives ImageGen the visual instructions. 审计记录保留约束与来源，生图端读到的是精炼的画面描述。
-- **SSR rendering / 默认二游质感** — Fine tinted lines, layered jewel-like irises, translucent skin and soft rim light. 默认画法用细彩线、柔和明暗过渡和材质反光，减少生硬平涂与油亮高光。
-- **Pose / 自然站姿** — Weight shifts onto one leg and hands have a job, such as holding a watch chain or catching a coat hem. 以重心、错步和握持动作减少对称站姿与悬空张手，保留双腿不交叉的要求。
-
-## Same Character × Four Game Rendering Styles Showcase（同角色四游戏画风实测）
-
-One timekeeper brief, four rendering profiles. Each run used the same candidate and runtime seed, with three local style references for the selected game. Compare the hair highlights, jacket folds and light along the legs. These are original generated characters. Only the finished cutouts are included here.
-
-四张图共用同一份怀表角色简报、候选和运行时种子，每次切换游戏画风及对应的三张本地参考图。点击图片查看透明底原尺寸立绘。
-
-| 原神 · Genshin Impact | 绝区零 · Zenless Zone Zero | 鸣潮 · Wuthering Waves | 异环 · Neverness to Everness |
+| Genshin Impact | Zenless Zone Zero | Wuthering Waves | Neverness to Everness |
 |:---:|:---:|:---:|:---:|
 | [![Warm gold trim and pale shadows](docs/assets/readme/v1.4-showcase/case01_genshin.png)](docs/assets/readme/v1.4-showcase/case01_genshin.png) | [![Graphic folds and magenta rim light](docs/assets/readme/v1.4-showcase/case02_zzz.png)](docs/assets/readme/v1.4-showcase/case02_zzz.png) | [![Muted copper hair and cool slate shadows](docs/assets/readme/v1.4-showcase/case03_wuwa.png)](docs/assets/readme/v1.4-showcase/case03_wuwa.png) | [![Violet-blue satin and soft luminous skin](docs/assets/readme/v1.4-showcase/case04_nte.png)](docs/assets/readme/v1.4-showcase/case04_nte.png) |
-| 暖金细线、明亮浅影 | 硬朗色块、霓虹边光 | 冷灰暗部、细腻过渡 | 紫蓝柔光、轻透衣摆 |
-| `genshin_impact` | `zenless_zone_zero` | `wuthering_waves` | `neverness_to_everness` |
+| Warm gold trim and pale shadows | Bold shapes and neon rim light | Cool shadows and muted copper | Violet light and sheer fabric |
 
-In one shuffled review, the reviewer matched all four images. Zenless Zone Zero was the clearest match. Genshin Impact and Neverness to Everness were easier to confuse. The watch and braid carried across all four, while coat length, ornaments and framing varied.
+Each illustration uses the same character brief, candidate and runtime seed. We changed the rendering profile and supplied three local references from the selected game. Select an image to see the full-size transparent PNG.
 
-一次打乱顺序的盲评中，四张都猜对了，只有绝区零达到高置信。原神与异环较容易混淆。四张均保留了怀表和铜橘色辫发，未见参考角色的兽耳或角，但衣摆、饰件和留白仍有变化。
+In a blind review, one reviewer matched all four images to their games. Zenless Zone Zero was the clearest match. Genshin Impact and Neverness to Everness were easier to confuse. The braid and watch stayed consistent, while the coat length, accessories and framing varied.
 
 <details>
-<summary>Another original design · 异环画风的另一位原创角色</summary>
+<summary>Another original design in the Neverness to Everness style</summary>
 
-A separate text-only style run pairs porcelain horns and translucent teal gauze with a closed pearl fan. 这张独立样例只使用文字风格配置，便于观察瓷角、翼膜与薄纱的材质差异。
+This example uses the text profile alone. Compare the reflections on the porcelain horns and pearl fan with the light passing through the teal gauze.
 
 <img src="docs/assets/readme/v1.4-showcase/case04_succubus_nte.png" width="360" alt="Original lavender-haired fantasy character with porcelain horns, violet wings and a folded fan">
 
 </details>
 
-### Optional local references / 可选本地参考图
+## What's new in v1.4.0
 
-Each supported profile supplies its own opening art direction and eight rendering instructions covering contours, internal edges, primary shadows, gradients, detail density, skin, reflections and local contrast. Explicit choices take priority. The packaged YAML works on its own.
+- **Creativity-First design.** The model writes a `CreativeBrief` and proposes character and art directions. Python preserves your original request and explicit choices, including details that have no dedicated field.
+- **Two prompts.** `PromptBundle.prompt` records the design for review. ImageGen receives the concise visual instructions in `image_request["prompt_text"]`.
+- **SSR rendering.** The default style uses fine tinted lines, layered jewel-like irises, translucent skin and soft rim light.
+- **Natural poses.** A shift in weight or a purposeful gesture, such as pinching a watch chain or catching a coat hem, gives the character a more relaxed stance while keeping the legs uncrossed.
 
-1. Copy [the example config](anime-character-director.local.example.yaml) to `~/.codex/anime-character-director.local.yaml`. Set `local_assets.root` to a folder outside Git. 在仓库外准备图库，配置文件与真实图片均留在本机。
-2. Put `game_style_references/manifest.json` and the artwork under that root. Use the [example manifest](references/local_style_references/manifest.example.json) and [schema](references/local_style_references/manifest.schema.json) for IDs, relative paths, dimensions and hashes. 按示例填写真实图片信息，路径相对于图库目录。
-3. Run `py -3.11 -m runtime.style_references inspect-all` from the repository root. 检查图库后，在请求里加上“按鸣潮画风”等风格要求。
+### Optional local references
 
-In `auto` mode a valid selection enables `yaml_plus_local_references`. The Skill passes the selected images to ImageGen with the prompt (three by default, four maximum). Missing or invalid selections fall back to YAML with a diagnostic. Set `local_references.reference_conditioning_mode` to `yaml_only` for a text-only comparison.
+Each profile sets the initial art direction and supplies eight rendering instructions covering contours, internal edges, primary shadows, gradients, detail density, skin, reflections and local contrast. Your explicit choices take priority. All four profiles work with the bundled YAML alone.
 
-默认每次选取三张可用参考图，随提示词一起送入生图工具。图片用于指导画法，角色身份仍由当前简报决定。可通过 `image_request["used_local_references"]` 和 `image_request["reference_image_paths"]` 核对实际选择。[Reference guide / 接入说明](references/local_style_references/README.md)
+| Game | Profile ID |
+|---|---|
+| Genshin Impact | `genshin_impact` |
+| Zenless Zone Zero | `zenless_zone_zero` |
+| Wuthering Waves | `wuthering_waves` |
+| Neverness to Everness | `neverness_to_everness` |
 
-### Transparent PNG cleanup / 透明底去噪
+1. Copy [the example config](anime-character-director.local.example.yaml) to `~/.codex/anime-character-director.local.yaml`. Set `local_assets.root` to a folder outside Git.
+2. Create a `game_style_references` directory under that root. Put your artwork and `manifest.json` there. Follow the [example manifest](references/local_style_references/manifest.example.json) and [schema](references/local_style_references/manifest.schema.json) for IDs, relative paths, dimensions and hashes.
+3. From the repository root, run `py -3.11 -m runtime.style_references inspect-all`. Then name a style in your request, such as “Render the timekeeper in the style of Wuthering Waves.”
 
-With Pillow installed, run this from the repository root. The example keeps the input PNGs and writes cleaned copies to a separate directory.
+In `auto` mode, a valid selection enables `yaml_plus_local_references`. The Skill sends the selected images to ImageGen with the prompt (three by default, four maximum). If no usable references are available, the runtime falls back to YAML and records the reason. Set `local_references.reference_conditioning_mode` to `yaml_only` for a text-only comparison.
+
+Check `image_request["used_local_references"]` and `image_request["reference_image_paths"]` to see which images were selected. [Local reference guide](references/local_style_references/README.md)
+
+### Transparent PNG cleanup
+
+With Pillow installed, run this command from the repository root to write cleaned copies to a separate directory.
 
 ```powershell
 py -3.11 scripts/clean_transparent_alpha.py --input ./outputs/raw --output ./outputs/cleaned --json
 ```
 
-The tool removes faint haze connected to the canvas border. All four showcase runs reported `solid_pixel_delta == 0`. Inspect fine hair and sheer edges against a contrasting background as well.
-
-工具只清理与画布边界连通的低透明度残留。四张示例的实心像素数均未变化。极淡的发丝、薄纱与丝袜边缘仍需对照原图复核。[CLI details / 参数说明](scripts/README.md)
+The tool removes faint haze connected to the canvas border. All four showcase runs reported `solid_pixel_delta == 0`. Compare fine hair and sheer fabric against the originals on a contrasting background. [CLI details](scripts/README.md)
 
 ## Gallery
 
@@ -85,10 +78,10 @@ These are benchmark artifacts selected for visual range, not a claim that one mo
 
 When the same request went through `AI_DECIDE`, `QUICK`, and `USER_DECIDE`, the old pipeline still converged on similar long hair, curved horns, sexy footwear, hand-near-face poses, and gothic spaces despite the different decision flows. This exposed design-space collapse rather than a rendering-only problem.
 
-**Shared request**
+**Shared request (translated from Chinese)**
 
 ```text
-画一个魅魔角色，要求有魅魔角，体现魅力，性感暴露但是不涉黄
+Draw a charismatic adult succubus with distinctive horns and a revealing but non-explicit outfit.
 ```
 
 ### Before — Different modes, same visual attractor
@@ -143,8 +136,6 @@ Give the Skill a character brief. It automatically fills the design, compiles th
 
 Best for quick concepts, brainstorming, and fast first images.
 
-Example: “设计一个冷静的都市幻想少女，QUICK 模式直接生成。”
-
 ### AI_DECIDE
 
 `Full design reasoning, with the AI making the design decisions.`
@@ -170,34 +161,22 @@ Use the Skill directly in Codex; this repository does not define a separate CLI.
 ### QUICK
 
 ```text
-Use anime-character-director in QUICK mode to design and generate a cyber-fantasy girl character.
-```
-
-```text
-用 anime-character-director 的 QUICK 模式设计一个冷静的都市幻想少女，直接生成最终立绘。
+Use anime-character-director in QUICK mode to draw a calm urban fantasy heroine with a brass pocket watch.
 ```
 
 ### AI_DECIDE
 
 ```text
-Use anime-character-director in AI_DECIDE mode. Design a fast-moving engineer-themed girl, but avoid literal mechanic props.
-```
-
-```text
-用 anime-character-director 的 AI_DECIDE 模式设计一个高速行动的工程师主题少女，但不要把职业字面化成扳手和工具。
+Use anime-character-director in AI_DECIDE mode. Design an engineer who moves at high speed. Suggest her profession through the cut of her clothes and leave out the tools.
 ```
 
 ### USER_DECIDE
 
 ```text
-Use anime-character-director in USER_DECIDE mode. I want to co-design a non-human female character.
+Use anime-character-director in USER_DECIDE mode. Give me several directions for a non-human heroine and let me choose her silhouette, palette and pose.
 ```
 
-```text
-用 anime-character-director 的 USER_DECIDE 模式设计一个非人女性角色，我想逐步参与选择。
-```
-
-USER_DECIDE 的可见流程是：
+In `USER_DECIDE`, you make choices at each stage before generation.
 
 ```text
 User Prompt
@@ -253,7 +232,7 @@ USER_DECIDE uses Codex native UI. The workflow supports restart continuation, BA
 
 The system preserves positive constraints, prohibited attributes, atomic prohibitions, compound prohibitions, archetype prohibitions, pose, footwear, and species constraints.
 
-For example, `不要粉色长发` means:
+For example, the request “Avoid long pink hair” rules out one combination.
 
 ```text
 avoid pink long hair
