@@ -525,10 +525,29 @@ class PersistentWorkflowRunner:
             self._save_run(run)
         return WorkflowResponse(run.run_id, run.status, run.current_stage, localizer.message_for(raw_response, checkpoint), checkpoint, raw_response.status == "GENERATION_READY", raw_response.error_code, run.session_id)
 
-    def start_workflow(self, user_input: str, mode: str | CreationMode | None = None, *, generation_requested: bool = False, interaction_locale: str | None = None, seed: int | None = None) -> WorkflowResponse:
+    def start_workflow(
+        self,
+        user_input: str,
+        mode: str | CreationMode | None = None,
+        *,
+        generation_requested: bool = False,
+        interaction_locale: str | None = None,
+        seed: int | None = None,
+        character_candidates: Sequence[Mapping[str, Any]] | None = None,
+        art_candidates: Sequence[Mapping[str, Any]] | None = None,
+        creative_brief: Mapping[str, Any] | None = None,
+    ) -> WorkflowResponse:
         run_id = uuid4().hex
         session_id = uuid4().hex
-        raw_response = self.runtime.create_session(user_input, mode, session_id=session_id, seed=seed)
+        raw_response = self.runtime.create_session(
+            user_input,
+            mode,
+            session_id=session_id,
+            seed=seed,
+            character_candidates=character_candidates,
+            art_candidates=art_candidates,
+            creative_brief=creative_brief,
+        )
         saved_session = self.runtime.load_session(session_id)
         run = WorkflowRun(run_id, session_id, raw_response.mode, user_input, WorkflowRunStatus.RUNNING.value, raw_response.stage, generation_requested=generation_requested, interaction_locale=infer_interaction_locale(user_input, interaction_locale), design_seed=saved_session.design_seed)
         self._save_run(run)
@@ -822,8 +841,28 @@ class PersistentWorkflowRunner:
         return result
 
 
-def start_workflow(session_root: str | Path, user_input: str, mode: str | CreationMode | None = None, *, generation_requested: bool = False, interaction_locale: str | None = None, seed: int | None = None) -> WorkflowResponse:
-    return PersistentWorkflowRunner(session_root).start_workflow(user_input, mode, generation_requested=generation_requested, interaction_locale=interaction_locale, seed=seed)
+def start_workflow(
+    session_root: str | Path,
+    user_input: str,
+    mode: str | CreationMode | None = None,
+    *,
+    generation_requested: bool = False,
+    interaction_locale: str | None = None,
+    seed: int | None = None,
+    character_candidates: Sequence[Mapping[str, Any]] | None = None,
+    art_candidates: Sequence[Mapping[str, Any]] | None = None,
+    creative_brief: Mapping[str, Any] | None = None,
+) -> WorkflowResponse:
+    return PersistentWorkflowRunner(session_root).start_workflow(
+        user_input,
+        mode,
+        generation_requested=generation_requested,
+        interaction_locale=interaction_locale,
+        seed=seed,
+        character_candidates=character_candidates,
+        art_candidates=art_candidates,
+        creative_brief=creative_brief,
+    )
 
 
 def continue_workflow(session_root: str | Path, run_id: str, user_message: str, *, checkpoint_id: str | None = None) -> WorkflowResponse:

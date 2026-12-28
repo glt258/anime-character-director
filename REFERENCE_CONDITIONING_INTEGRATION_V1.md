@@ -17,11 +17,14 @@ Supported conditioning IDs are `genshin_impact`, `zenless_zone_zero`,
 prefers overall/face/body/costume/material roles, prefers different canonical
 characters, uses three images by default, and caps the request at four.
 
-`QUICK` defaults to `yaml_plus_local_references` with `style_forward`; its
-purpose is visible game-style character packaging. `AI_DECIDE` uses the same
-conditioning mode with `balanced` drift. `disabled`, `yaml_only`, unsupported
-styles, missing files, invalid manifests, empty selections, and resolver
-errors all produce a YAML-only fallback with a recorded reason.
+`QUICK` and `AI_DECIDE` use the same default `style_forward` reference policy
+with `yaml_plus_local_references`; candidate selection may vary the character
+design but does not weaken the default rendering style. `USER_DECIDE` shares
+the same default. Explicit rendering requests continue to use the existing
+override path, and local configuration may explicitly override a mode's
+reference policy. `disabled`, `yaml_only`, unsupported styles, missing files,
+invalid manifests, empty selections, and resolver errors all produce a
+YAML-only fallback with a recorded reason.
 
 The prompt compiler states that references are game-character illustration
 style references. They can influence rendering and visual design space the

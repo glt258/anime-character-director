@@ -129,7 +129,7 @@ class ReferenceConditioningConfig:
     max_images: int = DEFAULT_MAX_IMAGES
     mode: str = "auto"
     style_drift_policy_default_quick: str = "style_forward"
-    style_drift_policy_default_ai_decide: str = "balanced"
+    style_drift_policy_default_ai_decide: str = "style_forward"
 
     @classmethod
     def from_mapping(cls, value: Mapping[str, Any] | None = None) -> "ReferenceConditioningConfig":
@@ -144,7 +144,7 @@ class ReferenceConditioningConfig:
         max_images = raw.get("max_local_style_references", raw.get("max_images", DEFAULT_MAX_IMAGES))
         mode = str(raw.get("reference_conditioning_mode", raw.get("mode", "auto"))).strip().lower()
         quick_policy = str(raw.get("style_drift_policy_default_quick", "style_forward")).strip().lower()
-        ai_policy = str(raw.get("style_drift_policy_default_ai_decide", "balanced")).strip().lower()
+        ai_policy = str(raw.get("style_drift_policy_default_ai_decide", "style_forward")).strip().lower()
         if mode not in REFERENCE_CONDITIONING_MODES:
             raise ValueError(f"unsupported reference_conditioning_mode: {mode}")
         if quick_policy not in STYLE_DRIFT_POLICIES or ai_policy not in STYLE_DRIFT_POLICIES:
@@ -175,7 +175,7 @@ class ReferenceConditioningPayload:
     selection_reason: tuple[str, ...] = ()
     fallback_reason: str | None = None
     reference_conditioning_mode: str = "yaml_only"
-    style_drift_policy: str = "balanced"
+    style_drift_policy: str = "style_forward"
     warnings: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
@@ -290,7 +290,21 @@ def load_reference_conditioning_config(
     file_values = _read_local_config(path)
     for key, value in file_values.items():
         values[key.rsplit(".", 1)[-1]] = value
-    values.update(dict(overrides or {}))
+    alias_map = {
+        "enabled": "enable_local_style_references",
+        "max_images": "max_local_style_references",
+        "mode": "reference_conditioning_mode",
+    }
+    override_values = dict(overrides or {})
+    nested = override_values.get("local_references")
+    if isinstance(nested, Mapping):
+        override_values = {**override_values, **dict(nested)}
+    for alias, canonical in alias_map.items():
+        if alias in override_values and canonical not in override_values:
+            values[canonical] = override_values[alias]
+    for key, value in override_values.items():
+        if key not in alias_map:
+            values[key] = value
     environment = os.environ if env is None else env
     env_keys = {
         "enable_local_style_references": "ANIME_CHARACTER_DIRECTOR_ENABLE_LOCAL_STYLE_REFERENCES",
@@ -625,6 +639,8 @@ def build_style_conditioning_context(
     game_style_id: str | None,
     *,
     mode: str | None = None,
+    creation_mode: str | None = None,
+    reference_conditioning_mode: str | None = None,
     style_profile: Mapping[str, Any] | None = None,
     explicit_constraints: Mapping[str, Any] | None = None,
     requested_game_style_id: str | None = None,
@@ -651,10 +667,16 @@ def build_style_conditioning_context(
         # fallback as a malformed manifest instead of breaking generation.
         settings = ReferenceConditioningConfig()
         config_error = f"LOCAL_REFERENCE_CONFIG_INVALID:{type(error).__name__}"
-    requested_mode = settings.mode if mode is None else str(mode).strip().lower()
+    # Legacy callers used mode for both unrelated concepts.
+    legacy_mode = str(mode or "").strip()
+    if legacy_mode.lower() in REFERENCE_CONDITIONING_MODES:
+        reference_conditioning_mode = reference_conditioning_mode or legacy_mode
+    elif legacy_mode:
+        creation_mode = creation_mode or legacy_mode
+    requested_mode = str(reference_conditioning_mode or settings.mode).strip().lower()
     if requested_mode not in REFERENCE_CONDITIONING_MODES:
         requested_mode = "auto"
-    policy = settings.policy_for(mode)
+    policy = settings.policy_for(creation_mode)
     explicit = dict(explicit_constraints or {})
     requested_style = requested_game_style_id or game_style_id
 

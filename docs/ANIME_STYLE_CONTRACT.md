@@ -19,9 +19,9 @@
 约束从高到低排列；低优先级输入与高优先级约束冲突时，必须拒绝冲突部分并保留可用部分：
 
 1. Anime Style Constitution（本文件）
-2. `schemas/character_design.schema.json` 中的 system invariants
-3. `skills/anime-character-imagegen/SKILL.md` 的 prompt assembly 与 generation validation
-4. `prompts/character_designer_system.md` 与 `prompts/visual_critic_system.md`
+2. `config/anime_style_policy.yaml` 与 `schemas/regional_style.schema.json` 中的 system invariants
+3. `SKILL.md` 与 `runtime/regional_style_runtime.py` 的 prompt assembly 与 generation validation
+4. `SKILL.md` 的角色设计协议与 `runtime/visual_adherence_critic.py` 的视觉一致性评审
 5. 用户可配置的角色设计字段
 
 任何下游 Agent 都不得把本宪章降级为普通 prompt 文本、建议项或可编辑的 `style` 参数。
@@ -52,7 +52,7 @@ S1 只判断一个问题：最终图片是否明确、无歧义地属于 2D anim
 
 任何一个检查失败、整体读感失败、证据不足或判断不确定，都必须 `FAIL`。`LOW` confidence 永远不能通过；半写实、3D anime render、写实肖像和 painterly realism 均属于失败。成熟角色、男性角色、窄眼或非幼态脸只要仍满足上述视觉语法，均可通过。
 
-机器可读报告必须符合 `schemas/anime_style_gate.schema.json`，并记录 `gate_version: "2"`。该报告由 Codex 的视觉判断提供，运行时只验证结构和执行结果，不得用 Python 关键词推断图片风格。
+机器可读报告必须符合 `schemas/regional_style.schema.json` 与 `config/anime_style_policy.yaml` 的风格门禁定义，并记录 `gate_version: "2"`。该报告由 Codex 的视觉判断提供，运行时只验证结构和执行结果，不得用 Python 关键词推断图片风格。
 
 Policy 的 canonical failure tokens 包括：`photoreal`、`semi_real`、`realistic_facial_anatomy`、`realistic_skin_rendering`、`3d_render`、`cel_shaded_3d`、`painterly_realism`、`western_realistic_concept_art`。
 

@@ -22,9 +22,10 @@ it does not break the normal Skill runtime.
 
 Reference conditioning is enabled by default in `auto` mode for the four
 reviewed IDs: `genshin_impact`, `zenless_zone_zero`, `wuthering_waves`, and
-`neverness_to_everness`. `QUICK` uses `style_forward`; `AI_DECIDE` uses
-`balanced`. The resolver supplies three images by default and never more than
-four. `disabled` and `yaml_only` remain supported for A/B comparisons.
+`neverness_to_everness`. `QUICK`, `AI_DECIDE`, and `USER_DECIDE` share the
+`style_forward` default; mode-specific local configuration can still override
+it explicitly. The resolver supplies three images by default and never more
+than four. `disabled` and `yaml_only` remain supported for A/B comparisons.
 
 The compiler tells the backend that these are game-character illustration
 style references. They may shape rendering and otherwise-unlocked visual

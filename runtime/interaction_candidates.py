@@ -75,27 +75,27 @@ _POSE_SPECIFICATIONS: dict[str, dict[str, str]] = {
         "weight_distribution": "balanced",
         "torso_orientation": "front-facing",
         "shoulder_line": "level relaxed",
-        "arm_configuration": "asymmetric open gesture",
-        "left_arm_action": "relaxed at side",
-        "right_arm_action": "extended outward",
-        "left_hand_gesture": "relaxed fingers",
-        "right_hand_gesture": "open palm outward",
-        "head_attitude": "level",
+        "arm_configuration": "poised asymmetric stance",
+        "left_arm_action": "hand resting lightly at hip or coat pocket",
+        "right_arm_action": "relaxed along side interacting with prop or garment edge",
+        "left_hand_gesture": "relaxed poised fingers at waist",
+        "right_hand_gesture": "natural light grip or relaxed fingers",
+        "head_attitude": "subtle chin angle",
         "gaze_direction": "direct viewer gaze",
-        "gesture_energy": "open confident",
+        "gesture_energy": "poised confident",
     },
     "NARROW_SEPARATED_STANCE": {
         "lower_body_pose": "narrow separated stance",
         "weight_distribution": "upright balanced",
         "torso_orientation": "upright vertical",
         "shoulder_line": "slightly asymmetric",
-        "arm_configuration": "both arms relaxed apart",
-        "left_arm_action": "resting near waist",
-        "right_arm_action": "raised beside shoulder",
-        "left_hand_gesture": "relaxed fingers",
-        "right_hand_gesture": "open palm outward",
+        "arm_configuration": "composed asymmetrical poise",
+        "left_arm_action": "forearm bent lightly near waist or cuff",
+        "right_arm_action": "lowered cleanly at side",
+        "left_hand_gesture": "composed lightly curled fingers",
+        "right_hand_gesture": "relaxed downward hand",
         "head_attitude": "slight tilt",
-        "gaze_direction": "direct viewer gaze",
+        "gaze_direction": "calm viewer gaze",
         "gesture_energy": "composed restrained",
     },
     "FORWARD_STEP_NON_CROSSING": {
@@ -103,42 +103,42 @@ _POSE_SPECIFICATIONS: dict[str, dict[str, str]] = {
         "weight_distribution": "forward-weighted",
         "torso_orientation": "slight forward lean",
         "shoulder_line": "active diagonal",
-        "arm_configuration": "one arm extended, one lowered",
-        "left_arm_action": "reaching forward",
-        "right_arm_action": "relaxed at side",
-        "left_hand_gesture": "reaching outward",
-        "right_hand_gesture": "neutral hanging hand",
+        "arm_configuration": "dynamic counter-balanced stride",
+        "left_arm_action": "bent naturally at elbow holding coat edge or balancing stride",
+        "right_arm_action": "drawn slightly back ready to act",
+        "left_hand_gesture": "relaxed poised fingers lightly gripping coat edge or belt",
+        "right_hand_gesture": "firm ready grip",
         "head_attitude": "slightly lowered",
-        "gaze_direction": "forward focus",
-        "gesture_energy": "direct active",
+        "gaze_direction": "sharp forward focus",
+        "gesture_energy": "direct kinetic",
     },
     "OFFSET_NON_OVERLAPPING_STANCE": {
         "lower_body_pose": "offset separated stance",
         "weight_distribution": "asymmetric balanced",
         "torso_orientation": "slight three-quarter turn",
         "shoulder_line": "subtle diagonal",
-        "arm_configuration": "one arm extended, one lowered",
-        "left_arm_action": "relaxed at side",
-        "right_arm_action": "extended outward",
-        "left_hand_gesture": "neutral relaxed fingers",
-        "right_hand_gesture": "open palm outward",
-        "head_attitude": "level",
-        "gaze_direction": "direct viewer gaze",
-        "gesture_energy": "controlled directional",
+        "arm_configuration": "casual off-axis balance",
+        "left_arm_action": "resting casually near belt or coat hem",
+        "right_arm_action": "angled lightly away from torso",
+        "left_hand_gesture": "relaxed fingers near belt",
+        "right_hand_gesture": "expressive poised fingers",
+        "head_attitude": "slight turn toward viewer",
+        "gaze_direction": "confident side-angled gaze",
+        "gesture_energy": "controlled stylish",
     },
     "ASYMMETRIC_WEIGHT_STANCE": {
         "lower_body_pose": "asymmetric planted stance",
         "weight_distribution": "single-leg dominant",
         "torso_orientation": "upright vertical",
         "shoulder_line": "asymmetric relaxed",
-        "arm_configuration": "both arms relaxed apart",
-        "left_arm_action": "resting near waist",
-        "right_arm_action": "relaxed at side",
-        "left_hand_gesture": "relaxed fingers",
-        "right_hand_gesture": "neutral hanging hand",
+        "arm_configuration": "relaxed hip-and-side contrast",
+        "left_arm_action": "resting casually on hip",
+        "right_arm_action": "hanging loosely at side",
+        "left_hand_gesture": "relaxed hip-resting hand",
+        "right_hand_gesture": "neutral loose fingers",
         "head_attitude": "slight tilt",
         "gaze_direction": "side glance",
-        "gesture_energy": "quiet asymmetry",
+        "gesture_energy": "effortless asymmetry",
     },
     "LOW_ENERGY_SEPARATED_STANCE": {
         "lower_body_pose": "narrow stable separated stance",
@@ -146,12 +146,12 @@ _POSE_SPECIFICATIONS: dict[str, dict[str, str]] = {
         "torso_orientation": "upright vertical",
         "shoulder_line": "lowered relaxed",
         "arm_configuration": "both arms relaxed low",
-        "left_arm_action": "hanging relaxed at side",
-        "right_arm_action": "resting at waist",
-        "left_hand_gesture": "neutral relaxed fingers",
-        "right_hand_gesture": "neutral relaxed fingers",
+        "left_arm_action": "hanging relaxed in sleeve or pocket",
+        "right_arm_action": "resting quietly near waist",
+        "left_hand_gesture": "relaxed quiet fingers",
+        "right_hand_gesture": "loose neutral hand",
         "head_attitude": "slight side turn",
-        "gaze_direction": "off-camera",
+        "gaze_direction": "cool off-camera glance",
         "gesture_energy": "quiet low-energy",
     },
     "WIDE_ACTIVE_STANCE": {
@@ -159,13 +159,13 @@ _POSE_SPECIFICATIONS: dict[str, dict[str, str]] = {
         "weight_distribution": "low-center balanced",
         "torso_orientation": "counter-rotated",
         "shoulder_line": "strong diagonal",
-        "arm_configuration": "asymmetric open gesture",
-        "left_arm_action": "extended sideways",
-        "right_arm_action": "resting at waist",
-        "left_hand_gesture": "open palm outward",
-        "right_hand_gesture": "relaxed fingers",
-        "head_attitude": "chin raised",
-        "gaze_direction": "direct viewer gaze",
+        "arm_configuration": "grounded weapon or anchor ready posture",
+        "left_arm_action": "raised to chest height holding anchor or prop",
+        "right_arm_action": "braced steadily at mid-level",
+        "left_hand_gesture": "confident prop grip",
+        "right_hand_gesture": "tensioned poised fingers",
+        "head_attitude": "chin slightly raised",
+        "gaze_direction": "bold direct gaze",
         "gesture_energy": "bold grounded",
     },
 }
@@ -314,11 +314,66 @@ _SUCCUBUS_DNA: tuple[DesignDNA, ...] = (
     ),
 )
 
+@dataclass(frozen=True)
+class CreativeBrief:
+    """LLM-authored concrete character design protocol validated by Python."""
+
+    concept_hook: str = ""
+    face_and_expression: str = ""
+    hair_design: str = ""
+    silhouette_and_proportion: str = ""
+    costume_architecture: str = ""
+    iconic_anchor: str = ""
+    palette_and_materials: str = ""
+    pose_and_body_language: str = ""
+    backdrop_or_cutout: str = ""
+    rendering_notes: str = ""
+    source: str = "llm_authored"
+
+    @classmethod
+    def from_mapping(cls, data: Mapping[str, Any] | "CreativeBrief" | None) -> "CreativeBrief | None":
+        if data is None:
+            return None
+        if isinstance(data, cls):
+            return data
+        if not isinstance(data, Mapping):
+            return None
+        allowed = {
+            "concept_hook",
+            "face_and_expression",
+            "hair_design",
+            "silhouette_and_proportion",
+            "costume_architecture",
+            "iconic_anchor",
+            "palette_and_materials",
+            "pose_and_body_language",
+            "backdrop_or_cutout",
+            "rendering_notes",
+            "source",
+        }
+        values = {
+            key: str(data[key]).strip()
+            for key in allowed
+            if key in data and data[key] not in (None, "")
+        }
+        if not {k for k in values if k != "source"}:
+            return None
+        values.setdefault("source", "llm_authored")
+        return cls(**values)
+
+    def to_dict(self) -> dict[str, str]:
+        return {key: value for key, value in asdict(self).items() if value}
+
+
 _DEFAULT_DNA: tuple[DesignDNA, ...] = (
-    DesignDNA("vertical_spine", "asymmetric_long_layers", "compact_upward_sweep", "structured_shell", "open_trouser_line", "tailored_layered", "controlled_partial_exposure", "none", "low_asymmetrical_boots", "one_primary_anchor", "OPEN_PARALLEL_STANCE", "balanced_vertical_line", "thin_spade_tail", "none", "deep_teal_with_warm_accent", "matte_satin", "clean_gradient_architecture"),
-    DesignDNA("offset_balance", "short_geometric_bob", "offset_side_sweep", "soft_structured_wrap", "split_skirt_columns", "offset_layered", "shoulder_and_waist_framing", "sheer_side_panels", "flat_sneakers", "sparse_symbolic_anchor", "NARROW_SEPARATED_STANCE", "asymmetric_weight_line", "ribbon_tail", "abstract_motif", "violet_and_graphite", "soft_fabric_and_resin", "quiet_architectural_haze"),
-    DesignDNA("layered_motion", "braided_side_mass", "branching_compact_sweep", "modular_short_outer", "shorts_with_long_split_layer", "modular_split", "side_cutout", "opaque_wraps", "combat_boots", "single_structural_anchor", "FORWARD_STEP_NON_CROSSING", "forward_motion_line", "visible_tail", "partial_membrane", "cobalt_with_copper", "light_panel_and_brushed_metal", "layered_motion_field"),
-    DesignDNA("material_hook_frame", "medium_directional_layers", "narrow_rear_sweep", "open_structured_top", "fitted_trousers", "material_contrast_tailoring", "back_framing", "none", "barefoot_ankle_structure", "minimal_graphic_anchor", "LOW_ENERGY_SEPARATED_STANCE", "calm_dominant_line", "none", "none", "sage_and_ink", "matte_crepe_and_polished_resin", "clean_atmospheric_gradient"),
+    DesignDNA("vertical_spine", "asymmetric_long_layers", "none", "structured_shell", "open_trouser_line", "tailored_layered", "controlled_partial_exposure", "none", "low_asymmetrical_boots", "one_primary_anchor", "OPEN_PARALLEL_STANCE", "balanced_vertical_line", "none", "none", "deep_teal_with_warm_accent", "matte_satin_and_clean_trim", "clean_gradient_architecture"),
+    DesignDNA("offset_balance", "short_geometric_bob", "none", "soft_structured_wrap", "split_skirt_columns", "offset_layered", "shoulder_and_waist_framing", "sheer_side_panels", "flat_sneakers", "sparse_symbolic_anchor", "NARROW_SEPARATED_STANCE", "asymmetric_weight_line", "none", "none", "ivory_and_coral_accent", "soft_woven_fabric_and_enamel", "quiet_architectural_haze"),
+    DesignDNA("layered_motion", "braided_side_mass", "none", "modular_short_outer", "shorts_with_long_split_layer", "modular_split", "side_cutout", "opaque_wraps", "combat_boots", "single_structural_anchor", "FORWARD_STEP_NON_CROSSING", "forward_motion_line", "none", "none", "cobalt_with_warm_copper", "technical_cloth_and_brushed_metal", "layered_motion_field"),
+    DesignDNA("material_hook_frame", "medium_directional_layers", "none", "open_structured_top", "fitted_trousers", "material_contrast_tailoring", "back_framing", "none", "barefoot_ankle_structure", "minimal_graphic_anchor", "LOW_ENERGY_SEPARATED_STANCE", "calm_dominant_line", "none", "none", "sage_and_ink_with_brass", "matte_crepe_and_lacquer", "clean_atmospheric_gradient"),
+    DesignDNA("tapered_coat_frame", "high_ponytail_with_frame_locks", "none", "cropped_collar_vest", "belted_culottes_and_long_coat", "long_coat_plus_tailored_core", "collarbone_and_ankle_framing", "asymmetric_knee_sock", "buckled_loafers", "one_primary_anchor", "OFFSET_NON_OVERLAPPING_STANCE", "diagonal_layered_line", "none", "none", "crimson_and_warm_charcoal", "structured_wool_and_brushed_hardware", "quiet_architectural_haze"),
+    DesignDNA("breezy_silhouette_frame", "grouped_twin_tail_or_tied_locks", "none", "fitted_tunic_with_capelet", "pleated_skirt_with_utility_sash", "light_tunic_plus_pleated_skirt", "arm_and_calf_exposure", "patterned_mid_socks", "strapped_flat_sandals", "focused_ornament_anchor", "ASYMMETRIC_WEIGHT_STANCE", "lively_curved_line", "none", "none", "forest_emerald_and_cream_gold", "crisp_linen_and_matte_leather", "clean_atmospheric_gradient"),
+    DesignDNA("ink_scroll_frame", "low_tied_flowing_hair", "none", "asymmetric_wrap_top", "wide_split_draped_trousers", "draped_asymmetric_martial_wear", "shoulder_and_wrist_framing", "fitted_calf_wraps", "split_toe_soft_boots", "single_emblem_anchor", "WIDE_ACTIVE_STANCE", "sweeping_vertical_momentum", "none", "none", "ink_black_ivory_and_vermilion", "crisp_silk_and_matte_cotton", "clean_gradient_architecture"),
+    DesignDNA("street_graphic_frame", "messy_short_layered_cut", "none", "oversized_cropped_jacket", "tapered_cargo_shorts", "layered_street_outerwear", "collar_and_leg_framing", "ribbed_crew_socks", "chunky_low_sneakers", "compact_graphic_anchor", "FORWARD_STEP_NON_CROSSING", "springy_diagonal_line", "none", "none", "ochre_navy_and_off_white", "heavy_twill_and_matte_accent", "layered_motion_field"),
 )
 
 
@@ -359,6 +414,14 @@ def candidate_compatibility(candidate: Mapping[str, Any], constraints: Mapping[s
         violations.append("crossed legs")
     if negative.get("forbid_outfit_lower") and str(negative["forbid_outfit_lower"]).lower() in costume:
         violations.append(str(negative["forbid_outfit_lower"]))
+    gender = str(constraints.get("gender_presentation") or constraints.get("gender") or "").lower()
+    raw_text = str(constraints.get("raw") or "")
+    is_male = gender == "male" or (
+        bool(re.search(r"(?:男性|男人|男角色|少年|\bmale\b|\bman\b|\bboy\b|男(?!装)[\u4e00-\u9fff])", raw_text, re.IGNORECASE))
+        and not re.search(r"(?:女性|女人|女角色|少女|女仆|女[\u4e00-\u9fff]|\bfemale\b|\bwoman\b|\bgirl\b)", raw_text, re.IGNORECASE)
+    )
+    if is_male and any(token in f"{costume} {dna.get('hair_structure', '')}".lower() for token in ("skirt", "twin_tail", "dress")):
+        violations.append("feminine-coded fallback template for male character")
     records = constraints.get("explicit_constraint_records")
     if isinstance(records, Mapping):
         aliases = {
@@ -712,15 +775,25 @@ class CandidateGenerator:
             routes = routes[shift:] + routes[:shift]
         prior_label = _prior_label(prior_resolutions)
         dna_library = _design_dna_library(original_input)
+        is_succubus_pool = dna_library is _SUCCUBUS_DNA
+        # Vary the starting slice across distinct non-succubus requests while
+        # remaining 100% deterministic for restart, back, and replay.
+        dna_offset = 0
+        if not is_succubus_pool:
+            digest = hashlib.sha256(f"{profile}:{original_input}".encode("utf-8")).digest()
+            dna_offset = (int.from_bytes(digest[:4], "big") + revision) % len(dna_library)
+        elif revision:
+            dna_offset = revision % len(dna_library)
         result = []
         for index, route in enumerate(routes, start=1):
             context_note_zh = f"围绕已选的“{prior_label}”继续展开。" if kind == "art" and prior_resolutions else ""
             context_note_en = f"Continues from the selected {prior_label}." if kind == "art" and prior_resolutions else ""
-            dna = dna_library[(index - 1) % len(dna_library)]
+            dna = dna_library[(dna_offset + index - 1) % len(dna_library)]
             dna_dict, explicit_locks = _apply_explicit_constraints_to_dna(dna.to_dict(), constraints)
             result.append({
                 "id": f"candidate_{index:02d}",
                 "candidate_id": f"candidate_{index:02d}",
+                "design_source": "fallback_template",
                 "short_label": route["slug"],
                 "title_zh": route["title_zh"],
                 "title_en": route["title_en"],
@@ -807,15 +880,104 @@ class CandidateGenerator:
         return {"status": "compatible", "checked": checked, "violations": [], "constraint_source": "original_input_and_explicit_constraints"}
 
 
+def normalize_authored_candidates(
+    authored: Sequence[Mapping[str, Any]],
+    *,
+    gate_id: str,
+    original_input: str,
+    explicit_constraints: Mapping[str, Any] | None = None,
+    prior_resolutions: Sequence[Mapping[str, Any]] = (),
+    generation_context: Mapping[str, Any] | None = None,
+    style_policy: str = "CONTEMPORARY_COMMERCIAL_GACHA_ANIME",
+    revision: int = 0,
+    seed: Any = None,
+) -> list[dict[str, Any]]:
+    """Validate and normalize LLM-authored candidates without overwriting creativity."""
+    constraints = dict(explicit_constraints or {})
+    profile = context_profile(original_input, constraints)
+    prior_label = _prior_label(prior_resolutions)
+    result: list[dict[str, Any]] = []
+    for index, raw in enumerate(authored, start=1):
+        if not isinstance(raw, Mapping):
+            continue
+        candidate_id = str(raw.get("id") or raw.get("candidate_id") or f"candidate_{index:02d}")
+        title = str(raw.get("title") or raw.get("title_en") or raw.get("title_zh") or raw.get("short_label") or candidate_id)
+        title_zh = str(raw.get("title_zh") or title)
+        title_en = str(raw.get("title_en") or title)
+        desc = str(raw.get("summary") or raw.get("description") or raw.get("description_en") or raw.get("description_zh") or title)
+        desc_zh = str(raw.get("description_zh") or desc)
+        desc_en = str(raw.get("description_en") or desc)
+        raw_dna = dict(raw.get("design_dna") or {}) if isinstance(raw.get("design_dna"), Mapping) else {}
+        pose_family = str(raw_dna.get("pose_family") or raw.get("pose_family") or "OPEN_PARALLEL_STANCE")
+        raw_dna.setdefault("pose_family", pose_family)
+        if not isinstance(raw_dna.get("pose_specification"), Mapping) or not raw_dna["pose_specification"]:
+            raw_dna["pose_specification"] = pose_specification_for_family(pose_family)
+        else:
+            merged_pose = pose_specification_for_family(pose_family)
+            merged_pose.update({k: str(v) for k, v in raw_dna["pose_specification"].items() if k in POSE_SPECIFICATION_FIELDS and v})
+            raw_dna["pose_specification"] = merged_pose
+        if not isinstance(raw_dna.get("background_specification"), Mapping) or not raw_dna["background_specification"]:
+            raw_dna["background_specification"] = background_specification_for_family(raw_dna.get("background_family", "clean_atmospheric_gradient"))
+        else:
+            merged_bg = background_specification_for_family(raw_dna.get("background_family", ""))
+            merged_bg.update({k: str(v) for k, v in raw_dna["background_specification"].items() if k in BACKGROUND_SPECIFICATION_FIELDS and v})
+            raw_dna["background_specification"] = merged_bg
+        dna_dict, explicit_locks = _apply_explicit_constraints_to_dna(raw_dna, constraints)
+        brief = CreativeBrief.from_mapping(raw.get("creative_brief") if isinstance(raw.get("creative_brief"), Mapping) else None)
+        score = int(raw.get("score", raw.get("recommendation_score", 95 - (index - 1) * 3)))
+        anchor = str(raw.get("primary_anchor") or (brief.iconic_anchor if brief else "") or "distinct character-specific visual anchor")
+        structure = str(raw.get("structure") or (brief.silhouette_and_proportion if brief else "") or dna_dict.get("silhouette_family") or "clean-line contemporary commercial gacha anime")
+        slug = str(raw.get("short_label") or raw.get("design_thesis") or candidate_id)
+        item = {
+            **deepcopy(dict(raw)),
+            "id": candidate_id,
+            "candidate_id": candidate_id,
+            "design_source": str(raw.get("design_source") or "llm_authored"),
+            "short_label": slug,
+            "title_zh": title_zh,
+            "title_en": title_en,
+            "description_zh": desc_zh,
+            "description_en": desc_en,
+            "summary": desc_en,
+            "design_thesis": str(raw.get("design_thesis") or slug),
+            "primary_anchor": anchor,
+            "structure": structure,
+            "recommendation_score": int(raw.get("recommendation_score", score)),
+            "score": score,
+            "identity_source": "llm_authored_candidate_protocol",
+            "candidate_generator_version": CANDIDATE_GENERATOR_VERSION,
+            "design_dna": dna_dict,
+            "explicit_constraint_locks": deepcopy(explicit_locks),
+            "constraint_compatibility": CandidateGenerator._compatibility(profile, original_input, constraints),
+            "generation_context": {
+                "profile": profile,
+                "gate_id": gate_id,
+                "style_policy": style_policy,
+                "revision": revision,
+                "seed": normalize_design_seed(seed) if seed is not None else None,
+                "prior_direction": prior_label if prior_resolutions else None,
+                **dict(generation_context or {}),
+            },
+        }
+        if brief is not None:
+            item["creative_brief"] = brief.to_dict()
+        item["constraint_compatibility"].update(candidate_compatibility(item, constraints))
+        result.append(item)
+    compatible = [item for item in result if item["constraint_compatibility"]["status"] == "compatible"]
+    return compatible or result
+
+
 __all__ = [
     "CANDIDATE_GENERATOR_VERSION",
     "DESIGN_DNA_FIELDS",
     "POSE_SPECIFICATION_FIELDS",
     "BACKGROUND_SPECIFICATION_FIELDS",
+    "CreativeBrief",
     "DesignDNA",
     "CandidateGenerator",
     "candidate_compatibility",
     "context_profile",
+    "normalize_authored_candidates",
     "normalize_design_seed",
     "select_ai_candidate",
     "select_seeded_candidate",

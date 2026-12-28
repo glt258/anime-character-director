@@ -443,6 +443,7 @@ def project_game_style(profile: GameStyleProfile, context: CharacterDesignContex
         "PRIMARY_SHADOW": ("shading_strategy", "primary_shadow", "lighting"),
         "SECONDARY_GRADIENT": ("shading_strategy", "secondary_gradient", "lighting"),
         "DETAIL_FREQUENCY": ("detail_density", "texture_detail", "detail_frequency"),
+        "SKIN_RENDERING": ("skin_rendering", "shading_strategy"),
         "MATERIAL_SPECULAR": ("material_specular", "specular"),
         "LOCAL_CONTRAST": ("local_contrast",),
         "DEPTH_SEPARATION": ("depth_separation",),

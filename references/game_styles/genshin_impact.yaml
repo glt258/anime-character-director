@@ -9,53 +9,66 @@ game:
 projection:
   rendering_signature:
     - slot: LINE_CONTOUR
-      absolute_instruction: Keep major subject contours firm and soften only short local transitions.
-      contrastive_instruction: Relative to Global, make the subject read through firm major contours with selective local softness.
+      absolute_instruction: Use fine, clean warm-tinted contours that stay crisp on major forms and softly lighten along sunlit edges.
+      contrastive_instruction: Relative to Global, keep contours cleaner, lighter, and more luminous along sunlit edges.
       confidence: high
       strength: strong
       source_claim_ids: [rendering_edge_treatment_semi_hard]
       tier: core
     - slot: INTERNAL_EDGE
-      absolute_instruction: Use a controlled mix of crisp interior separators and softened local edge transitions on the subject.
-      contrastive_instruction: Relative to Global, alternate crisp and softened interior boundaries instead of using one uniform edge treatment.
+      absolute_instruction: Pair crisp delicate interior fold lines with airy watercolor-soft transitions across overlapping cloth layers.
+      contrastive_instruction: Relative to Global, lighten interior fold lines and blend secondary cloth planes with an airy fairytale softness.
       confidence: high
       strength: strong
       source_claim_ids: [rendering_edge_treatment_semi_hard]
       tier: core
     - slot: PRIMARY_SHADOW
-      absolute_instruction: Block major subject planes with clean readable shadow shapes before secondary modeling.
-      contrastive_instruction: Relative to Global, establish the main subject value structure with explicit primary shadow shapes.
+      absolute_instruction: Block major forms with clean readable shadow shapes tinted in luminous cool lavender or sky tones rather than muddy gray.
+      contrastive_instruction: Relative to Global, keep primary shadow shapes clearer, brighter, and shifted toward airy cool-lavender hues.
       confidence: high
       strength: strong
       source_claim_ids: [rendering_shading_hybrid]
       tier: core
     - slot: SECONDARY_GRADIENT
-      absolute_instruction: Blend smaller subject plane changes with restrained soft gradients after the primary shadow blocks.
-      contrastive_instruction: Relative to Global, keep soft secondary gradients subordinate to a readable primary shadow design.
+      absolute_instruction: Layer gentle sunlit pastel-to-rich gradients inside each shadow block for clear fantasy translucency.
+      contrastive_instruction: Relative to Global, keep secondary gradients lighter, clearer, and more luminous inside shadow planes.
       confidence: high
       strength: medium
       source_claim_ids: [rendering_shading_hybrid]
       tier: core
     - slot: DETAIL_FREQUENCY
-      absolute_instruction: Use high-frequency secondary surface detail distributed across major subject forms with recurring clusters.
-      contrastive_instruction: Relative to Global, raise subject-surface detail frequency while keeping the clusters attached to major forms.
+      absolute_instruction: Render high-frequency ornate embroidery, filigree trim, and layered gem accents grouped cleanly along focal seams.
+      contrastive_instruction: Relative to Global, elevate ornate fantasy trim and filigree density along major structural seams.
       confidence: high
       strength: strong
       source_claim_ids: [art_direction_detail_density_high, rendering_texture_detail_high]
       tier: core
     - slot: SKIN_RENDERING
-      status: no_reliable_discriminator
-      confidence: no reliable discriminator
-      strength: subtle
+      absolute_instruction: Render bright porcelain-clear luminous skin with delicate warm peach blush along shadow borders and airy daylight bounce.
+      contrastive_instruction: Relative to Global, make skin brighter, clearer, and more porcelain-translucent with lighter sunlit warmth.
+      confidence: high
+      strength: strong
+      source_claim_ids: [rendering_skin_luminous_clear]
+      tier: core
+    - slot: MATERIAL_SPECULAR
+      absolute_instruction: Use crisp bright specular glints on gold trim, enamel gems, and smooth satin fabrics with airy light diffusion.
+      contrastive_instruction: Relative to Global, brighten gold and gem glints while keeping satin luster clean and airy.
+      confidence: medium
+      strength: medium
+      source_claim_ids: [rendering_material_clear_luster]
+      tier: supporting
+    - slot: LOCAL_CONTRAST
+      absolute_instruction: Maintain high-key radiant daylight clarity with clean vibrant midtones and a gentle golden-hour rim glow.
+      contrastive_instruction: Relative to Global, raise overall key brightness and chromatic clarity with a gentler golden rim glow.
+      confidence: medium
+      strength: medium
+      source_claim_ids: [rendering_contrast_bright_airy]
+      tier: supporting
     - slot: HAIR_RENDERING
       status: no_reliable_discriminator
       confidence: no reliable discriminator
       strength: subtle
     - slot: EYE_RENDERING
-      status: no_reliable_discriminator
-      confidence: no reliable discriminator
-      strength: subtle
-    - slot: MATERIAL_SPECULAR
       status: no_reliable_discriminator
       confidence: no reliable discriminator
       strength: subtle
@@ -75,10 +88,6 @@ projection:
       status: no_reliable_discriminator
       confidence: no reliable discriminator
       strength: subtle
-    - slot: LOCAL_CONTRAST
-      status: no_reliable_discriminator
-      confidence: no reliable discriminator
-      strength: subtle
     - slot: SHAPE_DETAIL_HIERARCHY
       status: no_reliable_discriminator
       confidence: no reliable discriminator
@@ -89,7 +98,7 @@ projection:
     - art_direction_shape_hierarchy_high
     - art_direction_surface_organization_hierarchical
   prompt_budget:
-    core_max: 8
+    core_max: 6
     supporting_max: 2
     total_max: 10
-    projected_total: 5
+    projected_total: 8

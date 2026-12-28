@@ -10,11 +10,11 @@ core:
   abstraction: "anime_abstraction_only"
 
 mandatory_positive:
-  - "High-quality original 2D anime commercial game character design, anime abstraction preserved, stylized linework, intentional shape language, readable silhouette, polished 2D game illustration."
-  - "All facial, body, age, maturity, and material differences must be expressed through anime abstraction, stylized proportions, graphic shapes, controlled linework, color design, pose, costume, expression, and non-photographic surface language."
+  - "High-quality original 2D anime commercial gacha game character illustration, anime abstraction preserved, delicate tinted 2D anime linework, luminous cel-painterly hybrid shading, intentional shape language, readable silhouette, high-production SSR game illustration polish."
+  - "All facial, body, age, maturity, and material differences must be expressed through refined 2D anime abstraction, stylized proportions, graphic shapes, delicate tinted linework, luminous translucent anime skin with warm subsurface shadow transitions, silky layered hair masses, color design, pose, costume, expression, and polished non-photographic 2D surface language."
 
 mandatory_negative:
-  - "No photorealism, no semi-realism, no realistic portrait aesthetics, no western realistic concept art, no 3D-render aesthetics, no photographic skin, no pores, no realistic anatomy, no live-action look, no identifiable existing character or artist imitation."
+  - "No photorealism, no semi-realism, no greasy 2.5D oil-like airbrushed skin, no realistic portrait aesthetics, no western realistic concept art, no 3D-render aesthetics, no photographic skin, no pores, no realistic anatomy, no live-action look, no flat TV-anime model-sheet look, no thick black manga outlines, no fake poster typography or UI banners, no identifiable existing character or artist imitation."
 
 forbidden_modes:
   - "photoreal"

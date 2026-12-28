@@ -9,53 +9,66 @@ game:
 projection:
   rendering_signature:
     - slot: LINE_CONTOUR
-      absolute_instruction: Allow deliberate alternating contour treatment on the subject, pairing firm anchors with softer local boundaries.
-      contrastive_instruction: Relative to Global, keep the subject contour grammar flexible rather than forcing one uniform edge mode.
-      confidence: medium
-      strength: medium
+      absolute_instruction: Use ultra-fine desaturated linework that melts subtly into shaded planes and tightens only around sharp focal edges.
+      contrastive_instruction: Relative to Global, thin and desaturate contours so painterly value edges carry more of the form.
+      confidence: high
+      strength: strong
       source_claim_ids: [rendering_edge_treatment_semi_hard]
       tier: core
     - slot: INTERNAL_EDGE
-      absolute_instruction: Vary interior subject edge treatment between recurring crisp and soft strategies instead of enforcing one mode.
-      contrastive_instruction: Relative to Global, let interior boundaries change strategy across subject regions while remaining locally coherent.
-      confidence: medium
-      strength: medium
+      absolute_instruction: Blend interior plane transitions with refined semi-soft brushwork, keeping crisp edges only on metallic clasps and taut drapery folds.
+      contrastive_instruction: Relative to Global, soften interior ink lines into refined painterly brushwork with sharper metallic focal edges.
+      confidence: high
+      strength: strong
       source_claim_ids: [rendering_edge_treatment_semi_hard]
       tier: core
     - slot: PRIMARY_SHADOW
-      absolute_instruction: Vary primary shadow construction across major subject forms while keeping each local strategy coherent.
-      contrastive_instruction: Relative to Global, permit recurring shadow strategies across the subject instead of one universal block model.
-      confidence: medium
-      strength: medium
+      absolute_instruction: Sculpt forms with deep atmospheric cool-slate shadows and crisp rim-lit separation for dramatic cinematic poise.
+      contrastive_instruction: Relative to Global, deepen primary shadows into cooler slate tones with stronger cinematic light-dark separation.
+      confidence: high
+      strength: strong
       source_claim_ids: [rendering_shading_hybrid]
       tier: core
     - slot: SECONDARY_GRADIENT
-      absolute_instruction: Permit recurring gradient-versus-shadow alternatives across subject planes without flattening them into one method.
-      contrastive_instruction: Relative to Global, preserve controlled variation between gradient and shadow transitions on the subject.
-      confidence: medium
+      absolute_instruction: Layer smooth painterly tonal roll-off and cool-to-warm reflected light across shaded planes for refined depth within strict 2D anime.
+      contrastive_instruction: Relative to Global, extend smooth painterly tonal roll-off and restrained reflected light inside deep shadow regions.
+      confidence: high
       strength: medium
       source_claim_ids: [rendering_shading_hybrid]
       tier: core
     - slot: DETAIL_FREQUENCY
-      absolute_instruction: Use high-frequency surface detail across major subject forms with visible secondary clusters.
-      contrastive_instruction: Relative to Global, raise subject-surface frequency and make secondary clusters legible across major forms.
+      absolute_instruction: Render high-precision layered fabric stitching, dark forged filigree, and fine translucent drapery folds concentrated around focal zones.
+      contrastive_instruction: Relative to Global, refine surface micro-detail toward crisp tailored drapery and slender forged metallic trim.
       confidence: high
       strength: strong
       source_claim_ids: [art_direction_detail_density_high, rendering_texture_detail_high]
       tier: core
     - slot: SKIN_RENDERING
-      status: no_reliable_discriminator
-      confidence: no reliable discriminator
-      strength: subtle
+      absolute_instruction: Render silky pale-luminous skin with subtle cool-ivory highlights, muted rose shadow transitions, and restrained satin softness without oily glare.
+      contrastive_instruction: Relative to Global, cool and refine skin luminance into a poised pale-ivory finish with understated rose shadow borders.
+      confidence: high
+      strength: strong
+      source_claim_ids: [rendering_skin_refined_translucent]
+      tier: core
+    - slot: MATERIAL_SPECULAR
+      absolute_instruction: Pair fine pearlescent silk sheen with sharp, slender specular glints on dark forged metal and crystal accents.
+      contrastive_instruction: Relative to Global, sharpen slender metallic glints and refine cloth sheen into cooler pearlescent silk.
+      confidence: high
+      strength: strong
+      source_claim_ids: [rendering_material_metallic_silk]
+      tier: supporting
+    - slot: LOCAL_CONTRAST
+      absolute_instruction: Maintain refined low-to-medium saturation with elevated dramatic chiaroscuro, cool atmospheric shading, and crisp luminous rim light.
+      contrastive_instruction: Relative to Global, lower overall saturation while raising dramatic light-dark contrast and crisp rim illumination.
+      confidence: high
+      strength: strong
+      source_claim_ids: [rendering_contrast_cinematic_cool]
+      tier: supporting
     - slot: HAIR_RENDERING
       status: no_reliable_discriminator
       confidence: no reliable discriminator
       strength: subtle
     - slot: EYE_RENDERING
-      status: no_reliable_discriminator
-      confidence: no reliable discriminator
-      strength: subtle
-    - slot: MATERIAL_SPECULAR
       status: no_reliable_discriminator
       confidence: no reliable discriminator
       strength: subtle
@@ -75,10 +88,6 @@ projection:
       status: no_reliable_discriminator
       confidence: no reliable discriminator
       strength: subtle
-    - slot: LOCAL_CONTRAST
-      status: no_reliable_discriminator
-      confidence: no reliable discriminator
-      strength: subtle
     - slot: SHAPE_DETAIL_HIERARCHY
       status: no_reliable_discriminator
       confidence: no reliable discriminator
@@ -89,7 +98,7 @@ projection:
     - art_direction_shape_hierarchy_high
     - art_direction_surface_organization_hierarchical
   prompt_budget:
-    core_max: 8
+    core_max: 6
     supporting_max: 2
     total_max: 10
-    projected_total: 5
+    projected_total: 8

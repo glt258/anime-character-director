@@ -86,7 +86,7 @@ def test_registry_has_no_duplicate_alias() -> None:
 
 @pytest.mark.parametrize(
     ("name", "count"),
-    (("genshin_impact", 5), ("zenless_zone_zero", 5), ("wuthering_waves", 5), ("neverness_to_everness", 5)),
+    (("genshin_impact", 8), ("zenless_zone_zero", 8), ("wuthering_waves", 8), ("neverness_to_everness", 8)),
 )
 def test_projection_counts(name: str, count: int) -> None:
     fragment = project_game_style(game_style_registry().profiles[name], CharacterDesignContext())
@@ -96,26 +96,26 @@ def test_projection_counts(name: str, count: int) -> None:
 
 def test_genshin_projection() -> None:
     fragment = project_game_style(resolve_game_style("Genshin") , CharacterDesignContext())
-    assert len(fragment.instructions) == 5
+    assert len(fragment.instructions) == 8
     assert "rendering_shading_hybrid" in fragment.source_claim_ids
 
 
 def test_zzz_projection() -> None:
     fragment = project_game_style(resolve_game_style("ZZZ"), CharacterDesignContext())
-    assert len(fragment.instructions) == 5
+    assert len(fragment.instructions) == 8
     assert "rendering_edge_treatment_soft" in fragment.source_claim_ids
 
 
 def test_wuwa_projection() -> None:
     fragment = project_game_style(resolve_game_style("鸣潮"), CharacterDesignContext())
-    assert len(fragment.instructions) == 5
+    assert len(fragment.instructions) == 8
     assert fragment.game_style_id == "wuthering_waves"
 
 
 def test_nte_projection() -> None:
     fragment = project_game_style(resolve_game_style("NTE"), CharacterDesignContext())
-    assert len(fragment.instructions) == 5
-    assert not fragment.supporting_instructions
+    assert len(fragment.instructions) == 8
+    assert len(fragment.supporting_instructions) == 2
 
 
 def test_projection_uses_only_game_specific_claims() -> None:
@@ -320,7 +320,7 @@ def test_game_style_debug_trace() -> None:
     trace = bundle.to_dict()["game_style_debug_trace"]
     assert trace["global_contract"] == "CONTEMPORARY_COMMERCIAL_GACHA_ANIME"
     assert trace["game_specialization"] == "wuthering_waves"
-    assert len(trace["projected_rules"]) == 5
+    assert len(trace["projected_rules"]) == 8
 
 
 def test_runtime_does_not_depend_on_research_repository() -> None:

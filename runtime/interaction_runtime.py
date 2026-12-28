@@ -51,8 +51,10 @@ try:
         BACKGROUND_SPECIFICATION_FIELDS,
         CANDIDATE_GENERATOR_VERSION,
         CandidateGenerator,
+        CreativeBrief,
         POSE_SPECIFICATION_FIELDS,
         context_profile,
+        normalize_authored_candidates,
         select_ai_candidate,
         select_seeded_candidate,
         stable_session_seed,
@@ -107,8 +109,10 @@ except ImportError:  # pragma: no cover - supports direct host imports
         BACKGROUND_SPECIFICATION_FIELDS,
         CANDIDATE_GENERATOR_VERSION,
         CandidateGenerator,
+        CreativeBrief,
         POSE_SPECIFICATION_FIELDS,
         context_profile,
+        normalize_authored_candidates,
         select_ai_candidate,
         select_seeded_candidate,
         stable_session_seed,
@@ -420,6 +424,9 @@ class CreativeInteractionSession:
     novelty_resolution_attempt: int = 0
     novelty_status: str | None = None
     human_override_novelty: bool = False
+    authored_character_candidates: list[dict[str, Any]] = field(default_factory=list)
+    authored_art_candidates: list[dict[str, Any]] = field(default_factory=list)
+    creative_brief: dict[str, str] | None = None
 
     def __post_init__(self) -> None:
         self.creation_mode = str(_value(self.creation_mode))
@@ -641,7 +648,7 @@ def _visual_sheet(
         },
         "specific_adult": {},
     }[profile]
-    hair = constraints.get("hair_color", "ash-silver")
+    hair = constraints.get("hair_color", f"a hair color harmonious with {design_dna.get('palette_family', context_values.get('dominant_palette', 'the chosen direction'))}")
     values: dict[str, Any] = {
         "hair_color": hair,
         "hair_style_family": "asymmetric long layers",
@@ -650,7 +657,7 @@ def _visual_sheet(
         "character_visual_style": "clean-line contemporary gacha anime",
         "major_accessories": "one iconic compact tool",
         "body_markings": "none",
-        "eye_color": "clear teal",
+        "eye_color": "eye color harmonious with the chosen palette",
         "nonhuman_trait_level": constraints.get("nonhuman_trait_level", "human-anime traits"),
         "fanservice_level": "restrained and character-motivated",
         "body_build": "adult balanced athletic build",
@@ -675,7 +682,7 @@ def _visual_sheet(
     if design_dna:
         values["footwear_family"] = design_dna.get("footwear_category", values["footwear_family"])
     is_succubus_request = any(token in raw_input.lower() for token in ("魅魔", "succubus", "demoness"))
-    if design_dna and is_succubus_request:
+    if design_dna:
         values.update(
             {
                 "hair_style_family": design_dna.get("hair_structure", values["hair_style_family"]),
@@ -684,6 +691,7 @@ def _visual_sheet(
                 "background_direction": design_dna.get("background_family", values["background_direction"]),
                 "footwear_family": design_dna.get("footwear_category", values["footwear_family"]),
                 "legwear_family": design_dna.get("legwear_strategy", values["legwear_family"]),
+                "leg_accessory_family": design_dna.get("leg_accessory_family", values["leg_accessory_family"]),
                 "exposure_strategy": design_dna.get("exposure_strategy", values["exposure_strategy"]),
                 "pose_family": design_dna.get("pose_family", values["pose_family"]),
             }
@@ -695,7 +703,7 @@ def _visual_sheet(
             "LOW_ENERGY_SEPARATED_STANCE": "LOW_ENERGY",
         }
         values["pose_intent"] = pose_intents.get(str(values["pose_family"]), values["pose_intent"])
-        if design_dna.get("horn_topology") and "none" not in str(design_dna["horn_topology"]).lower():
+        if is_succubus_request and design_dna.get("horn_topology") and "none" not in str(design_dna["horn_topology"]).lower():
             values["nonhuman_trait_level"] = "integrated horn anatomy"
     if prior_resolutions:
         selected = prior_resolutions[-1].get("direction", {})
@@ -1092,8 +1100,20 @@ def _candidate_resolution(session: CreativeInteractionSession, gate: str, event:
         if not isinstance(identifiers, list) or len(identifiers) < 2 or any(str(item) not in by_id for item in identifiers):
             raise ValueError("MIX requires two or more valid candidate ids")
         selected = {"id": "+".join(map(str, identifiers)), "mix": [by_id[str(item)] for item in identifiers], "summary": " + ".join(by_id[str(item)]["summary"] for item in identifiers)}
+        selected["design_dna"] = deepcopy(selected["mix"][0].get("design_dna") or {})
         if payload.get("field_mix"):
             selected["field_mix"] = deepcopy(payload["field_mix"])
+            # A named field selection takes precedence over the first direction.
+            dna_fields = {"hair_color": "hair_structure", "outfit_direction": "costume_topology"}
+            for field, choices in selected["field_mix"].items():
+                dna_field = dna_fields.get(field, field)
+                choice = choices[0] if isinstance(choices, list) and choices else choices
+                if isinstance(choice, str) and len(choice) == 1 and choice.isalpha():
+                    index = ord(choice.upper()) - ord("A")
+                    choice = candidates[index].get("id") if 0 <= index < len(candidates) else None
+                candidate = by_id.get(str(choice), {})
+                if dna_field in candidate.get("design_dna", {}):
+                    selected["design_dna"][dna_field] = deepcopy(candidate["design_dna"][dna_field])
         return GateResolution(session.current_gate or "", gate, ResolutionStatus.RESOLVED.value, {"direction": selected}, "human_mix", human_override=True, rationale="Human combined the requested candidate directions.")
     if action == InteractionAction.CUSTOM.value:
         custom = payload.get("text", payload.get("custom", payload.get("description")))
@@ -1469,10 +1489,21 @@ class InteractionRuntime:
             return migrate_legacy_artifact(json.loads(legacy.read_text(encoding="utf-8")), session_id=session_id)
         raise FileNotFoundError(f"session not found: {session_id}")
 
-    def create_session(self, user_input: str, mode: str | CreationMode | None = None, *, session_id: str | None = None, seed: Any = None) -> InteractiveResponse:
+    def create_session(
+        self,
+        user_input: str,
+        mode: str | CreationMode | None = None,
+        *,
+        session_id: str | None = None,
+        seed: Any = None,
+        character_candidates: Sequence[Mapping[str, Any]] | None = None,
+        art_candidates: Sequence[Mapping[str, Any]] | None = None,
+        creative_brief: Mapping[str, Any] | CreativeBrief | None = None,
+    ) -> InteractiveResponse:
         constraints = _extract_constraints(user_input)
         firewall = VisualContextFirewall.from_request(user_input, constraints)
         resolved_session_id = uuid4().hex if session_id is None else session_id
+        normalized_brief = CreativeBrief.from_mapping(creative_brief)
         session = CreativeInteractionSession(
             resolved_session_id,
             detect_creation_mode(user_input, mode),
@@ -1486,6 +1517,9 @@ class InteractionRuntime:
             design_seed=stable_session_seed(resolved_session_id) if seed is None else int(seed),
             artifact_continuity=ARTIFACT_CONTINUITY_PENDING,
             novelty_policy=self.novelty_policy.to_dict(),
+            authored_character_candidates=[deepcopy(dict(item)) for item in (character_candidates or ()) if isinstance(item, Mapping)],
+            authored_art_candidates=[deepcopy(dict(item)) for item in (art_candidates or ()) if isinstance(item, Mapping)],
+            creative_brief=normalized_brief.to_dict() if normalized_brief is not None else None,
         )
         self._save(session)
         if constraints.get("constraint_conflicts"):
@@ -2275,7 +2309,18 @@ class InteractionRuntime:
                 if session.novelty_history_snapshot is None:
                     session.novelty_history_snapshot = NoveltyGuard.snapshot_history(self._load_novelty_history(), self.novelty_policy)
                 session.candidate_revisions["character_explore"] = 0
-                session.character_explore_result = _directions(session.original_user_input, depth=depth, kind="character", explicit_constraints=session.explicit_user_constraints, visual_context_firewall=_session_firewall(session), seed=session.design_seed)
+                if session.authored_character_candidates:
+                    firewall = _session_firewall(session)
+                    session.character_explore_result = normalize_authored_candidates(
+                        session.authored_character_candidates,
+                        gate_id=GateType.CHARACTER_DIRECTION_GATE.value,
+                        original_input=session.original_user_input,
+                        explicit_constraints=session.explicit_user_constraints,
+                        generation_context=firewall.generation_context(current_user_request=session.original_user_input),
+                        seed=session.design_seed,
+                    )
+                else:
+                    session.character_explore_result = _directions(session.original_user_input, depth=depth, kind="character", explicit_constraints=session.explicit_user_constraints, visual_context_firewall=_session_firewall(session), seed=session.design_seed)
                 session.current_stage = PipelineStage.CHARACTER_DIRECTION_RESOLUTION.value
                 self._open_gate(session, GateType.CHARACTER_DIRECTION_GATE, session.character_explore_result)
                 resolution = resolver.resolve(session, GateType.CHARACTER_DIRECTION_GATE, pending_event)
@@ -2297,15 +2342,32 @@ class InteractionRuntime:
             if stage == PipelineStage.ART_EXPLORE.value:
                 depth = "low" if session.creation_mode == CreationMode.QUICK.value else "full"
                 session.candidate_revisions["art_explore"] = 0
-                session.art_explore_result = _directions(
-                    session.original_user_input,
-                    depth=depth,
-                    kind="art",
-                    explicit_constraints=session.explicit_user_constraints,
-                    prior_resolutions=([{"direction": session.selected_character_direction}] if session.selected_character_direction else ()),
-                    visual_context_firewall=_session_firewall(session),
-                    seed=session.design_seed,
-                )
+                if session.authored_art_candidates:
+                    firewall = _session_firewall(session)
+                    priors = ([{"direction": session.selected_character_direction}] if session.selected_character_direction else ())
+                    session.art_explore_result = normalize_authored_candidates(
+                        session.authored_art_candidates,
+                        gate_id=GateType.ART_DIRECTION_GATE.value,
+                        original_input=session.original_user_input,
+                        explicit_constraints=session.explicit_user_constraints,
+                        prior_resolutions=priors,
+                        generation_context=firewall.generation_context(
+                            current_user_request=session.original_user_input,
+                            current_run_choices=priors,
+                            confirmed_gate_outputs=priors,
+                        ),
+                        seed=session.design_seed,
+                    )
+                else:
+                    session.art_explore_result = _directions(
+                        session.original_user_input,
+                        depth=depth,
+                        kind="art",
+                        explicit_constraints=session.explicit_user_constraints,
+                        prior_resolutions=([{"direction": session.selected_character_direction}] if session.selected_character_direction else ()),
+                        visual_context_firewall=_session_firewall(session),
+                        seed=session.design_seed,
+                    )
                 session.current_stage = PipelineStage.ART_DIRECTION_RESOLUTION.value
                 self._open_gate(session, GateType.ART_DIRECTION_GATE, session.art_explore_result)
                 resolution = resolver.resolve(session, GateType.ART_DIRECTION_GATE, pending_event)
@@ -2706,12 +2768,44 @@ def _build_final_design(session: CreativeInteractionSession) -> dict[str, Any]:
     direction = session.selected_art_direction or {}
     identity = session.selected_character_direction or {}
     design_dna = deepcopy(identity.get("design_dna") or direction.get("design_dna") or {})
+    merged_brief: dict[str, str] = {}
+    for source_brief in (
+        identity.get("creative_brief") if isinstance(identity.get("creative_brief"), Mapping) else None,
+        direction.get("creative_brief") if isinstance(direction.get("creative_brief"), Mapping) else None,
+        session.creative_brief if isinstance(session.creative_brief, Mapping) else None,
+    ):
+        if source_brief:
+            for key, value in source_brief.items():
+                if value not in (None, ""):
+                    merged_brief[str(key)] = str(value).strip()
+    is_authored = bool(
+        merged_brief
+        or identity.get("design_source") == "llm_authored"
+        or direction.get("design_source") == "llm_authored"
+        or identity.get("id") == "CUSTOM"
+        or direction.get("id") == "CUSTOM"
+    )
+    design_source = "llm_authored" if is_authored else "fallback_template"
+    explicit_fields = set(session.explicit_user_constraints.get("explicit_user_fields", ()))
+    bg_var = (session.visual_preference_sheet or {}).get("variables", {}).get("background_direction", {})
+    human_selected_bg = bg_var.get("selection_source") in {"explicit_user", "human_select", "human_custom", "human_mix"}
+    brief_backdrop = str(merged_brief.get("backdrop_or_cutout", "")).lower()
+    explicit_scene_requested = bool(
+        "background" in explicit_fields
+        or "background_direction" in explicit_fields
+        or human_selected_bg
+        or (brief_backdrop and not any(token in brief_backdrop for token in ("transparent", "cutout", "alpha", "透明")))
+    )
     design = {
+        "original_user_input": session.original_user_input,
+        "design_source": design_source,
+        "creative_brief": merged_brief,
+        "transparent_background": not explicit_scene_requested,
         "character_identity": f"{identity.get('summary', session.original_user_input)}; anchor: {identity.get('primary_anchor', 'specific head and silhouette identity')}",
-        "character_visual_style": direction.get("structure", "clean-line contemporary commercial gacha anime"),
-        "pose_description": f"{design_dna.get('pose_family', 'OPEN_PARALLEL_STANCE')} frontal standee stance with both legs clearly separated",
+        "character_visual_style": direction.get("structure") or direction.get("summary") or "clean-line contemporary commercial gacha anime",
+        "pose_description": f"{visual.get('pose_family', design_dna.get('pose_family', 'OPEN_PARALLEL_STANCE'))} frontal standee stance with both legs clearly separated",
         "pose_intent": visual.get("pose_intent", "STABLE_OPEN"),
-        "pose_family": design_dna.get("pose_family", visual.get("pose_family", "OPEN_PARALLEL_STANCE")),
+        "pose_family": visual.get("pose_family", design_dna.get("pose_family", "OPEN_PARALLEL_STANCE")),
         "regional_visual_language": DEFAULT_REGIONAL_VISUAL_LANGUAGE,
         "regional_visual_language_source": "default_style_policy",
         "game_style_id": visual.get(GAME_STYLE_FIELD),
@@ -2833,7 +2927,7 @@ def _compiler_args(final_design: Mapping[str, Any]) -> dict[str, Any]:
     reference_context = build_style_conditioning_context(
         game_style_id=game_style_id,
         requested_game_style_id=final_design.get("game_style_request") or game_style_id,
-        mode=final_design.get("creation_mode"),
+        creation_mode=final_design.get("creation_mode"),
         style_profile=profile.to_dict() if profile is not None else None,
         explicit_constraints=explicit_records,
         roles=final_design.get("reference_roles"),
@@ -2844,6 +2938,10 @@ def _compiler_args(final_design: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "character_visual_style": str(final_design.get("character_visual_style", "clean-line contemporary gacha anime")),
         "character_identity": identity,
+        "original_user_input": final_design.get("original_user_input", ""),
+        "creative_brief": deepcopy(final_design.get("creative_brief") or {}),
+        "design_source": str(final_design.get("design_source") or "fallback_template"),
+        "transparent_background": bool(final_design.get("transparent_background", True)),
         "prohibited_constraints": prompt_structured,
         "explicit_negative_constraints": negative,
         "regional_visual_language": final_design.get("regional_visual_language", DEFAULT_REGIONAL_VISUAL_LANGUAGE),

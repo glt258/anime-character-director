@@ -33,4 +33,4 @@ Provenance is explicit: `default_style_policy`, `explicit_user_selection`, `expl
 
 - [[architecture/skill-and-runtime]] — Skill/runtime division and generation gates.
 - [[constraints/anime-style-and-identity]] — Global anime and identity constraints.
-- [[experiments/character-archetype-generalization-v1]] — Six-case evidence that motivated this layer.
+- [[docs/BENCHMARK_V2_SUMMARY]] — Release benchmark evidence for mode and style stability.

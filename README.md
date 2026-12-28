@@ -16,6 +16,13 @@ v1.3.0 strengthens the boundary between human-owned character requirements, runt
 - **Explicit User Constraint Preservation** — Natural-language requirements such as costume, props, body proportions, legwear, footwear, palette, and non-human features are extracted as human-owned constraints and cannot be silently replaced by QUICK or AI_DECIDE defaults. Explicit constraint coverage is checked before generation.
 - **Safer Repair Decisions** — Strict visual fidelity is separated from repair necessity. AI-generated secondary deviations remain visible to the critic but do not automatically trigger risky full-image regeneration when the user's requirements are already satisfied.
 
+## Creativity-First & Style Conditioning Updates
+
+- **LLM-Authored `CreativeBrief` Protocol** — The Skill (LLM) directly authors concrete concept hooks, facial/hair design, costume architecture, iconic anchors, 60/30/10 palettes, and expressive poses via `CreativeBrief`, while Python protects constraint locking, workflow persistence, and leg-safety invariants.
+- **Dual Prompt Compilation & Modern Gacha SSR Baseline** — `PromptBundle.prompt` remains the auditable specification record, while `$imagegen` receives a concise art-directed `image_request["prompt_text"]` tuned to modern East Asian commercial 2D gacha SSR rendering (delicate tinted fine lineart, luminous translucent skin, layered jewel-like eyes, soft rim light) without flat TV-anime cel-blocks or greasy 2.5D glare.
+- **Game-Specific Style Leads & Optional Local Reference Library** — Selecting any of the four reviewed styles (`genshin_impact`, `zenless_zone_zero`, `wuthering_waves`, `neverness_to_everness`) replaces the generic baseline lead with a dedicated style directive and 8-slot rendering profile. When configured via local `anime-character-director.local.yaml`, `yaml_plus_local_references` attaches up to 3–4 validated cross-character official references strictly outside Git.
+- **Deterministic Transparent Alpha Cleanup** — `scripts/clean_transparent_alpha.py` (`runtime/alpha_cleanup.py`) clears border-connected low-alpha exterior haze on generated PNGs without re-rendering or harming hair, sheer fabric, stockings, or edge-touching solid pixels.
+
 Users do not need to manually translate ordinary character-design requests into prompt-engineering syntax. Explicit visual requirements are extracted and protected by the runtime.
 
 Anime Character Director turns a character idea into a coherent, production-oriented 2D anime-game character design. After the selected mode resolves the design and the local Runtime validates it, the Skill hands the result to Codex built-in `$imagegen` and runs the existing technical quality audit.
@@ -290,6 +297,8 @@ git clone https://github.com/glt258/anime-character-director.git "%USERPROFILE%\
 - [Persistent interactive workflow](docs/PERSISTENT_INTERACTIVE_WORKFLOW.md)
 - [Interaction architecture](docs/INTERACTION_SYSTEM.md)
 - [Anatomy integrity contract](references/anatomy-integrity.md)
+- [Anime Style Constitution](docs/ANIME_STYLE_CONTRACT.md)
+- [Runtime & scripts boundary](scripts/README.md)
 - [Benchmark v2 Summary](docs/BENCHMARK_V2_SUMMARY.md)
 - [Changelog](CHANGELOG.md)
 

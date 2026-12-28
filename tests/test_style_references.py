@@ -19,6 +19,7 @@ from runtime.style_references import (
     ReferenceLibrary,
     apply_reference_preferences,
     build_style_conditioning_context,
+    load_reference_conditioning_config,
     resolve_asset_root,
     resolve_style_references,
 )
@@ -204,7 +205,7 @@ def test_reference_conditioning_ai_decide_enabled(tmp_path: Path) -> None:
         asset_root=_fixture_library(tmp_path),
     )
     assert context.reference_mode == "yaml_plus_local_references"
-    assert context.drift_tolerance == "balanced"
+    assert context.drift_tolerance == "style_forward"
     assert context.reference_bundle.available
 
 
@@ -220,7 +221,7 @@ def test_runtime_ai_decide_reference_conditioning_enabled(tmp_path: Path, monkey
     monkeypatch.setenv("ANIME_CHARACTER_DIRECTOR_ASSET_ROOT", str(_fixture_library(tmp_path)))
     response = InteractionRuntime(tmp_path / "sessions").create_session("设计成年男性，Genshin rendering")
     prompt_bundle = InteractionRuntime(tmp_path / "sessions").load_session(response.session_id).compiled_prompt
-    assert prompt_bundle["reference_conditioning"]["drift_tolerance"] == "balanced"
+    assert prompt_bundle["reference_conditioning"]["drift_tolerance"] == "style_forward"
     assert prompt_bundle["image_request"]["reference_image_paths"]
 
 
@@ -331,8 +332,30 @@ def test_quick_style_drift_policy_style_forward(tmp_path: Path) -> None:
     assert build_style_conditioning_context("genshin_impact", mode="QUICK", asset_root=_fixture_library(tmp_path)).drift_tolerance == "style_forward"
 
 
-def test_ai_decide_style_drift_policy_balanced(tmp_path: Path) -> None:
-    assert build_style_conditioning_context("genshin_impact", mode="AI_DECIDE", asset_root=_fixture_library(tmp_path)).drift_tolerance == "balanced"
+def test_default_reference_style_policy_is_shared_across_modes(tmp_path: Path) -> None:
+    asset_root = _fixture_library(tmp_path)
+    modes = ("QUICK", "AI_DECIDE", "USER_DECIDE")
+    contexts = {
+        mode: build_style_conditioning_context("genshin_impact", mode=mode, asset_root=asset_root)
+        for mode in modes
+    }
+
+    assert {context.drift_tolerance for context in contexts.values()} == {"style_forward"}
+
+    prompts = {
+        mode: PromptCompiler().compile(
+            character_visual_style="gothic ceremonial character design",
+            character_identity="European witch with a raven familiar",
+            visual_context_firewall={"visual_context_firewall_applied": True},
+            reference_conditioning=context,
+            creation_mode=mode,
+        ).prompt
+        for mode, context in contexts.items()
+    }
+    assert len(set(prompts.values())) == 1
+    assert "CONTEMPORARY_COMMERCIAL_GACHA_ANIME" in prompts["AI_DECIDE"]
+    assert "Style drift policy: style_forward" in prompts["AI_DECIDE"]
+    assert "western fantasy character concept art" in prompts["AI_DECIDE"].lower()
 
 
 def test_prompt_compiler_mentions_reference_usage_policy(tmp_path: Path) -> None:
@@ -356,3 +379,24 @@ def test_debug_trace_contains_reference_selection(tmp_path: Path) -> None:
     trace = bundle["game_style_debug_trace"]["reference_conditioning"]
     assert trace["reference_bundle"]["max_images_used"] == DEFAULT_MAX_IMAGES
     assert trace["reference_bundle"]["references"][0]["absolute_path"]
+
+
+def test_overrides_short_aliases_win_over_local_yaml_config(tmp_path: Path) -> None:
+    cfg_path = tmp_path / "anime-character-director.local.yaml"
+    cfg_path.write_text(
+        "\n".join(
+            (
+                "local_references:",
+                "  enable_local_style_references: true",
+                "  max_local_style_references: 3",
+                "  reference_conditioning_mode: auto",
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    updated = load_reference_conditioning_config(cfg_path, overrides={"mode": "yaml_only", "max_images": 2})
+    assert updated.mode == "yaml_only"
+    assert updated.max_images == 2
+    disabled = load_reference_conditioning_config(cfg_path, overrides={"enabled": False})
+    assert disabled.enabled is False

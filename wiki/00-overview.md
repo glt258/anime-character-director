@@ -2,7 +2,7 @@
 title: Project Overview
 description: Evidence-grounded scope and operating model for Anime Character Director.
 tags: [overview, scope, workflow]
-sources: ["[[README.md]]", "[[SKILL.md]]", "[[references/skill-runtime-contract.md]]"]
+sources: ["[[README.md]]", "[[SKILL.md]]", "[[docs/INTERACTION_SYSTEM.md]]"]
 updated: 2026-09-14
 type: overview
 related: ["[[architecture/skill-and-runtime]]", "[[decisions/human-authority]]"]

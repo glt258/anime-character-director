@@ -361,11 +361,22 @@ An explicitly authorized repair uses only the current run's policy-approved `act
 
 The runtime currently exposes text-to-image generation as an external Skill handoff; it has no image-edit or mask adapter. Therefore repair is bounded full-image constrained regeneration: `Original PromptBundle + VisualRepairPlan → RepairPromptBundle → external ImageGen → observation → VisualAdherenceCritic`. The original prompt is never mutated. A repair must be re-reviewed before acceptance; `PASS → PARTIAL/FAIL` on a previously passing field is `REGRESSION`, and the original remains the best artifact. The first version permits at most two repair attempts and persists each plan, exact repair prompt, image path, review, outcome, and best-artifact decision under `artifacts/repair/attempt_NN/`. Repeating a completed `attempt_id` reads its persisted result and must not regenerate.
 
+## CREATIVITY-FIRST DESIGN PROTOCOL (LLM AUTHORS, PYTHON VALIDATES)
+
+The Skill (LLM) owns character imagination, concrete costume architecture, hair/face memorability, palette hierarchy, expressive character-motivated pose, and art-direction prose. Python owns persistence, constraint locking, leg-safety validation, novelty tracking, and compilation integrity. **Do not delegate character invention to Python fallback templates.**
+
+When invoking `start_workflow(...)` or `InteractionRuntime.create_session(...)`:
+
+- In `QUICK` and `AI_DECIDE`, author a concrete `creative_brief` (and optional `character_candidates` / `art_candidates`) directly from the user's request before calling the runtime. Fill concrete visual specifics: `concept_hook`, `face_and_expression`, `hair_design` (exact bangs, silhouette masses, color), `silhouette_and_proportion`, `costume_architecture` (specific cuts, layers, asymmetry, fasteners), `iconic_anchor` (one memorable prop or structural motif), `palette_and_materials` (60/30/10 color ratio + 2D surface contrast), `pose_and_body_language` (character-specific action; avoid defaulting to an open palm reaching at the camera), and `rendering_notes` (delicate tinted fine anime lineart + luminous cel-painterly hybrid shading).
+- Avoid phrasing in `creative_brief` (`face_and_expression`, `palette_and_materials`, `rendering_notes`) that pulls the illustration back toward flat TV-anime or shonen manga model sheets — e.g. `"cartoon shadows"`, `"flat cel blocks"`, `"thick black outlines"`, or `"angular comic features"`. Favor modern commercial gacha SSR cues: tinted fine linework, luminous translucent skin, soft rim lighting, jewel-like layered eyes, and polished material separation.
+- In `USER_DECIDE`, author 3–4 genuinely distinct `character_candidates` and `art_candidates` tailored to the user's prompt (each with its own `creative_brief` and `design_dna`) and pass them into `start_workflow(..., character_candidates=..., art_candidates=...)`.
+- At the `$imagegen` handoff, pass `compiled_prompt["image_request"]["prompt_text"]` (the clean art-directed `image_prompt` built for image generation, free of bureaucratic audit metadata) along with `transparent_background = compiled_prompt["image_request"]["transparent_background"]` and any validated `reference_image_paths`. Keep `compiled_prompt["prompt"]` as the auditable specification record.
+
 ## Interaction runtime and generation boundary
 
 The implementation lives in `runtime/interaction_runtime.py` and reuses `runtime/visual_preference_runtime.py` plus `runtime/regional_style_runtime.py`. Final prompt compilation is allowed only after the selected mode's resolution strategy has produced a complete design. `GENERATION_READY` means the `PromptBundle` is valid and ready for the Skill's later `$imagegen` phase; it is not itself a generated asset or Human aesthetic approval.
 
-For every normal new-character generation in `QUICK`, `AI_DECIDE`, or `USER_DECIDE`, apply the following only at the Skill-to-ImageGen handoff. This does not change mode resolution, `DesignDNA`, `BackgroundDNA`, or non-background content in the compiled `PromptBundle`.
+For every normal new-character generation in `QUICK`, `AI_DECIDE`, or `USER_DECIDE`, apply the following at the Skill-to-ImageGen handoff (already reflected in `compiled_prompt["image_request"]["prompt_text"]` and `compiled_prompt["image_request"]["transparent_background"]`):
 
 - If the current user has not explicitly requested a rendered scene/background (including a concrete scene selected by the Human in the current run), call built-in `$imagegen` with `transparent_background: true`. Request PNG output and preserve the returned Alpha channel. AI-resolved `BackgroundDNA` alone is not an explicit scene request. Keep the complete character intact; omit or replace only the compiled scene/environment/architecture/spatial-layout/atmosphere/background-lighting/ground/depth/complexity backdrop clauses with: “Preserve the complete character as the foreground subject on a genuinely transparent background; no scene, ground plane, background color or shape, panel, gradient, checkerboard, or cast shadow.” Leave every non-background prompt clause unchanged.
 - If the current user explicitly requests a rendered nontransparent scene/background, honor it and call built-in `$imagegen` with `transparent_background: false`, preserving that requested scene in the prompt.
@@ -391,6 +402,14 @@ with Image.open(image_path) as image:
 
 After visually identifying other empty areas outside the silhouette, add those pixel coordinates to `outside_samples` and verify their alpha is also `0`. Confirm the character remains visibly intact and inspect its edges for obvious background residue. A failed or unverifiable check is `FAIL`/`NOT_VERIFIED`; do not report it as a qualified transparent PNG. Keep this technical file check separate from character-design gates. Do not flatten or fake transparency and do not redesign or re-render a character to repair an opaque result. When applying the existing visual critic to a default transparent cutout, do not count AI-only `BackgroundDNA` scene details as required rendered content; keep any explicit Human-selected scene subject to its existing review, and verify alpha separately.
 
+When `$imagegen` returns a transparent PNG with faint exterior alpha haze (for example low-alpha residue of `1–24` connected to the canvas border), run the deterministic border-connected cleanup tool instead of re-rendering the character:
+
+```bash
+py -3.11 scripts/clean_transparent_alpha.py --input <png> --output <cleaned_png> --json
+```
+
+This clears only border-connected low-alpha exterior pixels (and their RGB bleed) while leaving opaque pixels, 1px subject antialiasing rims, edge-touching high-alpha hair/boots, and interior sheer fabric or stockings untouched.
+
 ## VISUAL SPECIFICATION CONTRACT / PROMPT ADHERENCE
 
 Before prompt compilation, Final Design is converted into a `VisualSpecificationContract`. `HARD` fields lock structural choices (silhouette, hair, horns, costume, exposure, legwear, footwear, pose, wings, and tail); `STRONG` fields carry palette, materials, accessories, body-line emphasis, background, and visual style; `SOFT` fields carry semantic intent only. Identity/archetype never supplies missing visual structure.
@@ -415,7 +434,7 @@ Results are `PASS`, `BORDERLINE`, `FAIL`, or `EXEMPT`. Explicit inheritance, sam
 
 The one-way boundary is: `completed runs → DesignSignature → NoveltyGuard`. It is never `history → designer`, `history → art direction`, `history → visual preference`, `history → PromptCompiler`, or `history → repair prompt`.
 
-The Skill owns intent interpretation, possibility expansion, human selection/mix interpretation, Character Planning, Art Planning, Design Ownership guidance, Visual Preference reporting, Identity/Canon guidance, Anatomy QA guidance, optional review, and artifact naming. `runtime/visual_preference_runtime.py` owns the fail-closed Visual Preference Gate, selection sources, Human Audit Policy, pose-option prevalidation, report artifacts, and state transitions; `runtime/leg_separation_runtime.py` owns the hard contract, pose-family validation, PromptCompiler geometry vocabulary, actual-image gate, candidate promotion, migration, and bounded pose-only repair flow; `runtime/visual_repair.py` owns current-run-only repair planning, prompt compilation, comparison, regression detection, and best-artifact selection. A host Runtime may add hashes, lineage, artifact paths, revision limits, Anime Style Constitution checks, and post-generation Anatomy Integrity. `anime-character-imagegen` remains the later image execution seam; it is not used before the visual preferences are locked.
+The Skill owns intent interpretation, possibility expansion, human selection/mix interpretation, Character Planning, Art Planning, Design Ownership guidance, Visual Preference reporting, Identity/Canon guidance, Anatomy QA guidance, optional review, and artifact naming. `runtime/visual_preference_runtime.py` owns the fail-closed Visual Preference Gate, selection sources, Human Audit Policy, pose-option prevalidation, report artifacts, and state transitions; `runtime/leg_separation_runtime.py` owns the hard contract, pose-family validation, PromptCompiler geometry vocabulary, actual-image gate, candidate promotion, migration, and bounded pose-only repair flow; `runtime/visual_repair.py` owns current-run-only repair planning, prompt compilation, comparison, regression detection, and best-artifact selection. A host Runtime may add hashes, lineage, artifact paths, revision limits, Anime Style Constitution checks, and post-generation Anatomy Integrity. Codex built-in `$imagegen` remains the later image execution seam; it is not used before the visual preferences are locked.
 
 ## Front-facing pose dry-run — current temporal hunter
 
@@ -428,8 +447,8 @@ Text-only pose guidance for the current test character: a full-body adult woman 
 - [identity-and-consistency.md](references/identity-and-consistency.md) — Identity Pass, Character Canon, master reference, Same Character Mode, and consistency benchmark.
 - [anatomy-integrity.md](references/anatomy-integrity.md) — mandatory post-generation anatomy inspection, repair policy, and report artifact.
 - [creative-modes.md](references/creative-modes.md) — three creation modes, routing, and shared interaction pipeline.
-- [../docs/INTERACTION_SYSTEM.md](docs/INTERACTION_SYSTEM.md) — session lifecycle, gates, actions, persistence, and provenance.
-- [../docs/PERSISTENT_INTERACTIVE_WORKFLOW.md](docs/PERSISTENT_INTERACTIVE_WORKFLOW.md) — WorkflowRun, checkpoints, continuation, restart, Custom, and locale integration.
+- [docs/INTERACTION_SYSTEM.md](docs/INTERACTION_SYSTEM.md) — session lifecycle, gates, actions, persistence, and provenance.
+- [docs/PERSISTENT_INTERACTIVE_WORKFLOW.md](docs/PERSISTENT_INTERACTIVE_WORKFLOW.md) — WorkflowRun, checkpoints, continuation, restart, Custom, and locale integration.
 - [human-authority.md](references/human-authority.md) — Human Authority Contract, technical/aesthetic review, lineage, and decisions.
 - [design-ownership.md](references/design-ownership.md) — Design Ownership Policy, variable classes, Visual Preference Gate, diversity rules, and Human Audit Policy.
 - [docs/VISUAL_PREFERENCE_REPORT.md](docs/VISUAL_PREFERENCE_REPORT.md) — JSON/report artifact format.

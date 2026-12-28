@@ -107,6 +107,7 @@ def test_contextual_visual_gate_changes_with_character_profile(tmp_path) -> None
     art = runner.continue_workflow(first.run_id, "A")
     visual = runner.continue_workflow(first.run_id, "B")
     fields = {item["variable"]: item for item in visual.checkpoint.prompt_payload["variables"]}
-    assert fields["outfit_direction"]["options"][0]["display_title"] == "lightweight modular action wear"
+    session = runner.runtime.load_session(visual.session_id)
+    assert fields["outfit_direction"]["options"][0]["display_title"] == session.selected_character_direction["design_dna"]["costume_topology"]
     assert fields["outfit_direction"]["recommendation_rationale"]
     assert art.checkpoint.prompt_payload["original_user_input"] == B_INPUT

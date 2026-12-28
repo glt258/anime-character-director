@@ -23,6 +23,9 @@ class CompiledImageRequest:
     style_game_id: str | None = None
     used_yaml_profile: bool = False
     used_local_references: bool = False
+    transparent_background: bool = True
+    design_source: str = "fallback_template"
+    audit_prompt_text: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the stable backend handoff without changing the prompt."""
@@ -57,8 +60,10 @@ def build_image_request(
         and bundle.get("reference_conditioning_mode") == "yaml_plus_local_references"
         and paths
     )
+    audit_prompt = str(prompt_bundle.get("prompt", ""))
+    image_prompt = str(prompt_bundle.get("image_prompt") or audit_prompt)
     return CompiledImageRequest(
-        prompt_text=str(prompt_bundle.get("prompt", "")),
+        prompt_text=image_prompt,
         negative_text="\n".join(str(item) for item in prompt_bundle.get("negative_constraints", ())),
         reference_image_paths=paths if active else (),
         reference_metadata={
@@ -87,6 +92,9 @@ def build_image_request(
         ),
         used_yaml_profile=bool(prompt_bundle.get("game_style_id") or conditioning.get("style_profile")),
         used_local_references=active,
+        transparent_background=bool(prompt_bundle.get("transparent_background", True)),
+        design_source=str(prompt_bundle.get("design_source") or "fallback_template"),
+        audit_prompt_text=audit_prompt,
     )
 
 

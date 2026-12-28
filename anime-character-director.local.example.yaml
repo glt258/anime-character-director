@@ -9,4 +9,4 @@ local_references:
   max_local_style_references: 3
   reference_conditioning_mode: auto
   style_drift_policy_default_quick: style_forward
-  style_drift_policy_default_ai_decide: balanced
+  style_drift_policy_default_ai_decide: style_forward

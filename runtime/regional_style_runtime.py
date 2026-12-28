@@ -305,6 +305,15 @@ FOOTWEAR_FAMILIES = (
 
 
 DEFAULT_REGIONAL_STYLE_POLICY: dict[str, Any] = {
+    # These mandatory clauses mirror config/anime_style_policy.yaml when PyYAML
+    # is unavailable; the YAML remains authoritative when it can be loaded.
+    "mandatory_positive": (
+        "High-quality original 2D anime commercial gacha game character illustration, anime abstraction preserved, delicate tinted 2D anime linework, luminous cel-painterly hybrid shading, intentional shape language, readable silhouette, high-production SSR game illustration polish.",
+        "All facial, body, age, maturity, and material differences must be expressed through refined 2D anime abstraction, stylized proportions, graphic shapes, delicate tinted linework, luminous translucent anime skin with warm subsurface shadow transitions, silky layered hair masses, color design, pose, costume, expression, and polished non-photographic 2D surface language.",
+    ),
+    "mandatory_negative": (
+        "No photorealism, no semi-realism, no greasy 2.5D oil-like airbrushed skin, no realistic portrait aesthetics, no western realistic concept art, no 3D-render aesthetics, no photographic skin, no pores, no realistic anatomy, no live-action look, no flat TV-anime model-sheet look, no thick black manga outlines, no fake poster typography or UI banners, no identifiable existing character or artist imitation.",
+    ),
     "default": DEFAULT_REGIONAL_VISUAL_LANGUAGE,
     "allow_user_override": True,
     "face_aesthetic": {
@@ -323,6 +332,7 @@ DEFAULT_REGIONAL_STYLE_POLICY: dict[str, Any] = {
                 "commercial gacha presentation: finished promotional-quality character illustration, not a model sheet or concept board",
             ),
             "negative": (
+                "photorealism", "semi-realism", "3D-render aesthetics",
                 "western comic anatomy",
                 "western superhero proportions",
                 "western fantasy character concept art",
@@ -1078,13 +1088,17 @@ def load_style_policy(path: str | Path) -> dict[str, Any]:
     """Load the YAML policy at the host boundary; the runtime default stays dependency-free."""
     try:
         import yaml
-    except ImportError as error:  # pragma: no cover - only used on hosts without YAML support
-        raise RegionalStyleError("loading YAML style policy requires the host YAML parser") from error
+    except ImportError:  # The bundled policy is the dependency-free fallback.
+        if Path(path).resolve() != (Path(__file__).resolve().parents[1] / "config" / "anime_style_policy.yaml"):
+            raise RegionalStyleError("loading a custom YAML style policy requires the host YAML parser")
+        return deepcopy(DEFAULT_REGIONAL_STYLE_POLICY)
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(data.get("regional_visual_language"), dict):
         raise RegionalStyleError("style policy is missing regional_visual_language")
     regional = data["regional_visual_language"]
     policy = deepcopy(DEFAULT_REGIONAL_STYLE_POLICY)
+    for key in ("mandatory_positive", "mandatory_negative"):
+        policy[key] = tuple(data.get(key, policy[key]))
     policy["default"] = regional.get("default", policy["default"])
     policy["allow_user_override"] = bool(regional.get("allow_user_override", True))
     contract = regional.get("contract")
@@ -1320,6 +1334,10 @@ class PromptBundle:
     game_style_fallback_reason: str | None = None
     reference_conditioning: dict[str, Any] = field(default_factory=dict)
     creation_mode: str = "AI_DECIDE"
+    image_prompt: str = ""
+    design_source: str = "fallback_template"
+    transparent_background: bool = True
+    creative_brief: dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -1342,17 +1360,353 @@ class PromptBundle:
         return data
 
 
+def _humanize_visual_value(value: Any) -> str:
+    if isinstance(value, Mapping):
+        return ", ".join(f"{k.replace('_', ' ')}: {_humanize_visual_value(v)}" for k, v in value.items() if v not in (None, ""))
+    if isinstance(value, (list, tuple)):
+        return ", ".join(_humanize_visual_value(item) for item in value if item not in (None, ""))
+    text = str(value).strip()
+    if "_" in text and " " not in text:
+        return text.replace("_", " ")
+    return text.replace("_", " ")
+
+
+_GAME_STYLE_IMAGE_DIRECTIVES: dict[str, dict[str, Any]] = {
+    "genshin_impact": {
+        "lead": (
+            "Original full-body 2D anime fantasy-RPG gacha character standee illustration, readable front-facing character presentation. "
+            "Rendered in bright high-key fantasy cel-hybrid 2D anime lineart with clean light warm-brown contours, crisp watercolor-tinted lavender-sky cel shadows, luminous porcelain-bright skin, airy sunlit hair clumps with neat star-like highlight bands, clear luminous anime eyes with bright white specular dots, and radiant daylight clarity with soft golden rim glow."
+        ),
+        "avoid": (
+            "3D CGI render",
+            "photorealism",
+            "greasy oil-painted muscle sheen or realistic skin pores",
+            "dark muddy shadows or gloomy desaturated grimdark grading",
+            "flat TV-anime model sheet look",
+            "thick black shonen manga outlines",
+            "realistic portrait facial planes",
+            "crossed legs or overlapping ankles",
+            "fake magazine text, UI banners, slogans, or comic panels",
+        ),
+    },
+    "zenless_zone_zero": {
+        "lead": (
+            "Original full-body stylish urban-streetwear 2D anime action-gacha character standee illustration, readable front-facing character presentation. "
+            "Rendered in punchy modern street-graphic 2D anime lineart with bold variable-weight ink contours and sharp graphic silhouette cuts, high-saturation cel-and-airbrush hybrid shading with decisive hard cast shadows, sculpted graphic hair chunks rather than wispy painterly strands, expressive stylish modern anime eyes with crisp graphic iris rings, vibrant warm-lit skin with lively colored bounce light, and strong neon-tinted urban rim highlights."
+        ),
+        "avoid": (
+            "3D CGI render",
+            "photorealism",
+            "greasy oil-painted muscle sheen or realistic skin pores",
+            "overly wispy Korean semi-realistic painterly rendering",
+            "soft washed-out pastel haze",
+            "flat TV-anime model sheet look",
+            "realistic portrait facial planes",
+            "crossed legs or overlapping ankles",
+            "fake magazine text, UI banners, slogans, or comic panels",
+        ),
+    },
+    "wuthering_waves": {
+        "lead": (
+            "Original full-body sleek post-apocalyptic cinematic 2D anime action-RPG character standee illustration, readable front-facing character presentation. "
+            "Rendered in ultra-fine low-contrast tinted 2D anime lineart melting into refined semi-painterly shading, dramatic cool-slate atmospheric shadows and crisp chiaroscuro rim lighting, cool-ivory silky luminous skin with restrained muted-rose shadow edges, finely layered sleek hair ribbons, razor-sharp slender metallic glints, and poised cool-toned luminous anime eyes with refined specular detail."
+        ),
+        "avoid": (
+            "3D CGI render",
+            "photorealism",
+            "greasy oil-painted muscle sheen or realistic skin pores",
+            "oversaturated neon pop-art colors",
+            "thick black shonen manga outlines or hard cartoon cel-blocks",
+            "flat TV-anime model sheet look",
+            "realistic portrait facial planes",
+            "crossed legs or overlapping ankles",
+            "fake magazine text, UI banners, slogans, or comic panels",
+        ),
+    },
+    "neverness_to_everness": {
+        "lead": (
+            "Original full-body contemporary urban-fantasy Japanese-anime-style 2D gacha character standee illustration, readable front-facing character presentation. "
+            "Rendered in clean slender tinted 2D anime lineart with crisp modern Japanese anime facial clarity and lively luminous gradient eyes, fresh vibrant cel-shading blended with airy translucent dusk-to-daylight gradients, silky clean pastel-luminous skin with gentle peach blush, sleek cohesive anime hair masses with glossy halo bands, and chic modern urban chrome-and-chiffon sheen with soft dreamy rim bloom."
+        ),
+        "avoid": (
+            "3D CGI render",
+            "photorealism",
+            "greasy oil-painted muscle sheen or realistic skin pores",
+            "heavy Korean semi-realistic oil-painterly rendering",
+            "dark gritty muddiness or stiff retro manga hatching",
+            "flat TV-anime model sheet look",
+            "realistic portrait facial planes",
+            "crossed legs or overlapping ankles",
+            "fake magazine text, UI banners, slogans, or comic panels",
+        ),
+    },
+}
+
+
+def _compose_image_prompt(
+    *,
+    original_user_input: str,
+    character_identity: str,
+    safe_style: str,
+    face_selection: FaceAestheticSelection,
+    creative_brief: Mapping[str, str],
+    design_source: str,
+    transparent_background: bool,
+    explicit_constraints: Mapping[str, Any] | None,
+    visual_contract: VisualSpecificationContract | None,
+    pose_text: str,
+    resolved_pose_family: str,
+    intent_contract: PoseIntentContract,
+    lower_body_variables: Mapping[str, Any],
+    game_rules: Sequence[Mapping[str, Any]],
+    game_instructions: Sequence[str],
+    reference_bundle: Mapping[str, Any],
+    prohibited_constraints: Sequence[Mapping[str, Any]] | None,
+    explicit_negative_constraints: Mapping[str, Any] | None,
+    game_style_id: str | None = None,
+) -> str:
+    """Compile a concise, art-directed 2D anime illustration prompt for ImageGen."""
+    paragraphs: list[str] = []
+
+    # 1. Concrete 2D anime medium & rendering anchors (positive, high-signal)
+    if face_selection.face_aesthetic_profile == FaceAestheticProfile.WESTERN_INSPIRED_GACHA_FACE.value:
+        face_clause = "stylized western-inspired facial structure kept strictly inside 2D commercial anime abstraction with clean graphic planes"
+    elif face_selection.face_aesthetic_profile == FaceAestheticProfile.NEUTRAL_GACHA_FACE.value:
+        face_clause = "region-neutral 2D commercial anime facial abstraction with balanced clean graphic planes"
+    else:
+        face_clause = "refined modern East Asian gacha-game 2D anime facial proportions with luminous multi-layered jewel-like anime eyes, delicate upper eyelashes, crisp iris catchlights, minimal fine nose, soft tinted lips, and graceful anime jawline"
+
+    style_directive = _GAME_STYLE_IMAGE_DIRECTIVES.get(str(game_style_id or "").strip().lower())
+    if style_directive is not None:
+        medium_sentences = [str(style_directive["lead"])]
+        if face_selection.face_aesthetic_profile in {
+            FaceAestheticProfile.WESTERN_INSPIRED_GACHA_FACE.value,
+            FaceAestheticProfile.NEUTRAL_GACHA_FACE.value,
+        }:
+            medium_sentences.append(f"Facial abstraction: {face_clause}.")
+    else:
+        medium_sentences = [
+            "Original full-body modern East Asian commercial 2D anime gacha game SSR character standee illustration, readable front-facing character presentation.",
+            f"Rendered with delicate tinted fine 2D anime lineart with subtle tapered weights (never thick black manga outlines), luminous modern gacha cel-painterly hybrid shading with smooth-to-crisp shadow transitions, silky translucent anime skin with warm peach-blush subsurface shadow edges and subtle cool ambient bounce light, flowing translucent hair highlights, refined fabric sheen and delicate metallic luster, soft directional key light with a clean subtle rim light, and {face_clause}.",
+        ]
+    if game_rules:
+        how_clauses = [
+            str(rule.get("absolute_instruction") or rule.get("text") or "").strip().rstrip(".")
+            for rule in game_rules
+            if str(rule.get("absolute_instruction") or rule.get("text") or "").strip()
+        ]
+        if how_clauses:
+            medium_sentences.append("Rendering treatment: " + "; ".join(how_clauses) + ".")
+    elif game_instructions:
+        medium_sentences.append("Rendering treatment: " + "; ".join(str(item).strip().rstrip(".") for item in game_instructions) + ".")
+    if (
+        reference_bundle.get("enabled")
+        and reference_bundle.get("available")
+        and reference_bundle.get("reference_conditioning_mode") == "yaml_plus_local_references"
+    ):
+        medium_sentences.append(
+            "Use the attached official style reference images as the primary visual anchor for 2D linework weight, eye and hair rendering grammar, shading contrast, material polish, and color-value atmosphere; keep character identity, exact face, hairstyle, costume, and silhouette completely original."
+        )
+    paragraphs.append(" ".join(medium_sentences))
+
+    # 2. Subject & Creative Design (highest priority!)
+    subject_lines: list[str] = []
+    if original_user_input.strip():
+        subject_lines.append(f"Core character concept (highest priority): {original_user_input.strip()}.")
+    elif character_identity.strip():
+        subject_lines.append(f"Core character concept: {character_identity.strip()}.")
+
+    if explicit_constraints:
+        req_parts: list[str] = []
+        for name, record in explicit_constraints.items():
+            rec = record if isinstance(record, Mapping) else {"value": record}
+            val = rec.get("value")
+            if val in (None, "", [], {}):
+                continue
+            if name == "quantity_constraints" and isinstance(val, Mapping):
+                rendered = ", ".join(f"exactly {count} {str(item).replace('_', ' ')}" for item, count in val.items())
+            else:
+                rendered = _humanize_visual_value(val)
+            label = "must keep" if str(name).startswith("raw_hard_constraint_") else name.replace("_", " ")
+            req_parts.append(f"{label}: {rendered}")
+        if req_parts:
+            subject_lines.append("Mandatory user specifications: " + "; ".join(req_parts) + ".")
+
+    if creative_brief:
+        brief_order = (
+            ("concept_hook", "Character hook"),
+            ("face_and_expression", "Face & expression"),
+            ("hair_design", "Hair design"),
+            ("silhouette_and_proportion", "Silhouette & proportion"),
+            ("costume_architecture", "Costume design"),
+            ("iconic_anchor", "Signature visual anchor"),
+            ("palette_and_materials", "Color palette & 2D materials"),
+            ("rendering_notes", "Art direction notes"),
+        )
+        seen_brief_texts: set[str] = set()
+        for key, label in brief_order:
+            text = str(creative_brief.get(key, "")).strip()
+            if not text:
+                continue
+            normalized = re.sub(r"\s+", " ", text.rstrip(". ")).lower()
+            if normalized in seen_brief_texts:
+                continue
+            seen_brief_texts.add(normalized)
+            subject_lines.append(f"{label}: {text.rstrip('.')}.")
+    elif visual_contract is not None:
+        explicit_hard_set = set(visual_contract.explicit_hard_fields)
+        structural_parts: list[str] = []
+        # Never pollute a fallback image_prompt with unrequested template clothes/hair
+        # that contradict the user's raw request (e.g. pleated skirt on a male mage).
+        only_explicit = design_source == "fallback_template" and bool(original_user_input.strip())
+        for field_name in (
+            "silhouette_family",
+            "hair_structure",
+            "horn_topology",
+            "upper_body_structure",
+            "lower_body_structure",
+            "costume_topology",
+            "exposure_strategy",
+            "legwear_strategy",
+            "footwear_category",
+            "wing_strategy",
+            "tail_design",
+        ):
+            val = visual_contract.hard_constraints.get(field_name)
+            if not val or str(val).lower() == "none":
+                continue
+            if only_explicit and field_name not in explicit_hard_set:
+                continue
+            structural_parts.append(f"{field_name.replace('_', ' ')}: {_humanize_visual_value(val)}")
+        if not only_explicit:
+            for field_name in ("palette_family", "material_language", "accessory_density", "body_line_emphasis"):
+                val = visual_contract.strong_preferences.get(field_name)
+                if val and str(val).lower() != "none":
+                    structural_parts.append(f"{field_name.replace('_', ' ')}: {_humanize_visual_value(val)}")
+        if structural_parts:
+            subject_lines.append("Locked visual structure: " + "; ".join(structural_parts) + ".")
+        if only_explicit:
+            subject_lines.append(
+                "Design all remaining unspecified visual details (distinctive hair silhouette, cohesive costume architecture, one memorable signature prop or motif, deliberate 60/30/10 color blocking, and character-fitting footwear) directly from the core character concept above with strong 2D anime appeal and clear silhouette readability."
+            )
+        elif safe_style and safe_style.lower() not in {"fixed subject presentation"}:
+            subject_lines.append(f"Visual mood & graphic design language: {safe_style.rstrip('.')}.")
+    elif safe_style:
+        subject_lines.append(f"Visual mood & graphic design language: {safe_style.rstrip('.')}.")
+
+    if lower_body_variables and not creative_brief and not (design_source == "fallback_template" and original_user_input.strip()):
+        lb_parts = []
+        for key in ("exposure_strategy", "legwear_family", "leg_accessory_family", "footwear_family", "foot_visibility"):
+            val = lower_body_variables.get(key)
+            if val and str(val).lower() != "none":
+                lb_parts.append(f"{key.replace('_', ' ')}: {_humanize_visual_value(val)}")
+        if lb_parts:
+            subject_lines.append("Lower-body design: " + "; ".join(lb_parts) + ".")
+
+    if subject_lines:
+        paragraphs.append("\n".join(subject_lines))
+
+    # 3. Expressive pose + single crisp non-crossing leg constraint
+    pose_parts: list[str] = []
+    if creative_brief.get("pose_and_body_language"):
+        pose_parts.append(f"Pose & body language: {creative_brief['pose_and_body_language'].strip().rstrip('.')}.")
+    elif visual_contract is not None and visual_contract.pose_specification:
+        ps = visual_contract.pose_specification
+        fragments = [
+            f"{ps.get('lower_body_pose', _humanize_visual_value(resolved_pose_family))} with {ps.get('weight_distribution', 'balanced')} weight",
+            f"torso {ps.get('torso_orientation', 'front-facing')} and {ps.get('shoulder_line', 'relaxed')} shoulders",
+            f"left arm {ps.get('left_arm_action', 'relaxed')} ({ps.get('left_hand_gesture', 'natural fingers')})",
+            f"right arm {ps.get('right_arm_action', 'relaxed')} ({ps.get('right_hand_gesture', 'natural fingers')})",
+            f"head {ps.get('head_attitude', 'level')} with {ps.get('gaze_direction', 'direct viewer gaze')}, {ps.get('gesture_energy', 'confident')} presence",
+        ]
+        pose_parts.append("Pose & body language: " + ", ".join(fragments) + ".")
+    else:
+        pose_parts.append(f"Pose: {rewrite_conflicting_pose_language(pose_text).rstrip('.')}.")
+    if intent_contract.requested_intent not in {"STABLE_OPEN", "UNKNOWN_LEGACY_POSE_INTENT"} and intent_contract.required_body_signals:
+        pose_parts.append("Key body-language signals: " + ", ".join(intent_contract.required_body_signals) + ".")
+    pose_parts.append(
+        "Keep the front silhouette clearly readable with natural weight shift, relaxed hip-and-leg poise, and uncrossed legs (avoid stiff symmetrical A-stance, crossed thighs/knees/ankles, or awkward leg tangling)."
+    )
+    paragraphs.append(" ".join(pose_parts))
+
+    # 4. Framing & transparent cutout vs explicit scene
+    if transparent_background:
+        paragraphs.append(
+            "Composition & background: Full-body standalone character standee from head to feet with comfortable margin, placed cleanly on a genuinely transparent background. Keep every pixel outside the character and carried props fully transparent (alpha 0); no halo, glow, gradient, haze, backdrop, floor, reflections, or cast shadow. Preserve fine hair, antialiased edges, and the natural partial opacity of sheer fabric. No typography, UI banners, logos, or comic panels."
+        )
+    else:
+        scene_desc = str(creative_brief.get("backdrop_or_cutout", "")).strip()
+        if not scene_desc and explicit_constraints and explicit_constraints.get("background"):
+            rec = explicit_constraints["background"]
+            scene_desc = _humanize_visual_value(rec.get("value") if isinstance(rec, Mapping) else rec)
+        if not scene_desc and visual_contract is not None and visual_contract.background_specification:
+            bs = visual_contract.background_specification
+            scene_bits = [
+                bs.get("environment_type"),
+                bs.get("spatial_structure"),
+                bs.get("atmosphere"),
+                bs.get("lighting_context"),
+            ]
+            scene_desc = ", ".join(str(item) for item in scene_bits if item and str(item).lower() != "none")
+        paragraphs.append(
+            f"Composition & background: Full-body character standee from head to feet; secondary atmospheric backdrop ({scene_desc or 'clean minimal studio atmosphere'}) that preserves clear character silhouette separation, with no fake magazine typography, UI banners, slogans, or comic inset panels."
+        )
+
+    # 5. Concise avoid line (avoid diluting prompt attention with a 40-line negative wall)
+    if style_directive is not None:
+        avoid_items: list[str] = list(style_directive["avoid"])
+    else:
+        avoid_items = [
+            "3D CGI render",
+            "photorealism",
+            "greasy oil-painted muscle sheen or realistic skin pores",
+            "flat TV-anime model sheet look",
+            "thick black shonen manga outlines or hard cartoon cel-blocks",
+            "realistic portrait facial planes",
+            "crossed legs or overlapping ankles",
+            "fake magazine text, UI banners, slogans, or comic panels",
+        ]
+    if prohibited_constraints:
+        for item in prohibited_constraints:
+            text = str(item.get("text", "")).strip()
+            if text and text not in avoid_items:
+                avoid_items.append(text)
+    if explicit_negative_constraints:
+        for _, value in explicit_negative_constraints.items():
+            text = _humanize_visual_value(value)
+            if text and text not in avoid_items:
+                avoid_items.append(text)
+    if visual_contract is not None and visual_contract.anti_substitution:
+        only_explicit = design_source == "fallback_template" and bool(original_user_input.strip())
+        explicit_hard_set = set(visual_contract.explicit_hard_fields)
+        for field_name, values in visual_contract.anti_substitution.items():
+            if transparent_background and field_name == "background_specification":
+                continue
+            if only_explicit and field_name not in explicit_hard_set:
+                continue
+            for clause in values:
+                text = str(clause).strip()
+                if text and text not in avoid_items:
+                    avoid_items.append(text)
+    paragraphs.append("Avoid: " + "; ".join(avoid_items) + ".")
+    return "\n\n".join(paragraphs)
+
+
 class PromptCompiler:
     """Compile global, regional, character, and optional rendering deltas."""
 
     def __init__(self, policy: Mapping[str, Any] | None = None) -> None:
-        self.policy = policy or DEFAULT_REGIONAL_STYLE_POLICY
+        self.policy = policy if policy is not None else load_style_policy(Path(__file__).resolve().parents[1] / "config" / "anime_style_policy.yaml")
 
     def compile(
         self,
         *,
         character_visual_style: str,
         character_identity: str = "",
+        original_user_input: str = "",
+        creative_brief: Mapping[str, Any] | None = None,
+        design_source: str = "fallback_template",
+        transparent_background: bool = True,
         regional_visual_language: str | RegionalVisualLanguage | None = None,
         regional_visual_language_source: str | None = None,
         regional_style_override_reason: str | None = None,
@@ -1457,6 +1811,7 @@ class PromptCompiler:
             "## GLOBAL RENDERING MEDIUM",
             "## Rendering Foundation",
             rendering_foundation,
+            *self.policy.get("mandatory_positive", ()),
             "",
             "## REGIONAL VISUAL LANGUAGE",
             "## Regional Visual Language",
@@ -1474,6 +1829,23 @@ class PromptCompiler:
             "## Character Visual Style",
             safe_style,
         ]
+        if original_user_input:
+            prompt_lines.extend(("", "## ORIGINAL USER REQUEST", original_user_input))
+            if design_source == "fallback_template":
+                prompt_lines.append("Priority note: concrete visual details in the Original User Request take priority over any unspecified fallback structural defaults below.")
+        normalized_brief = {
+            str(key): str(value).strip()
+            for key, value in dict(creative_brief or {}).items()
+            if value not in (None, "") and str(key) != "source"
+        }
+        if normalized_brief:
+            prompt_lines.extend(
+                (
+                    "",
+                    "## CREATIVE DESIGN BRIEF",
+                    *(f"{_visual_field_label(key)}: {value}" for key, value in normalized_brief.items()),
+                )
+            )
         if character_identity:
             prompt_lines.extend(("", "## CHARACTER IDENTITY", character_identity))
         if explicit_constraints:
@@ -1530,7 +1902,7 @@ class PromptCompiler:
                     "Explicit user constraints have higher priority than any reference-derived style preference.",
                     "Do not copy a reference character identity, exact face, exact hairstyle, exact outfit, exact emblem, exact accessory combination, or exact character silhouette.",
                     f"Reference conditioning mode: {reference_bundle.get('reference_conditioning_mode')}",
-                    f"Style drift policy: {reference_bundle.get('style_drift_policy', 'balanced')}",
+                    f"Style drift policy: {reference_bundle.get('style_drift_policy', 'style_forward')}",
                 )
             )
         if visual_contract is not None:
@@ -1660,7 +2032,9 @@ class PromptCompiler:
                     *(f"{name}: {value}" for name, value in explicit_negative_constraints.items()),
                 )
             )
-        prompt_lines.extend(("", "## Negative Constraints", *negative, *leg_negative))
+        mandatory_negative = tuple(self.policy.get("mandatory_negative", ()))
+        regional_negative = tuple(item for item in negative if not any(item.lower() in clause.lower() for clause in mandatory_negative))
+        prompt_lines.extend(("", "## Negative Constraints", *mandatory_negative, *regional_negative, *leg_negative))
         compiled_prompt = "\n".join(prompt_lines)
         if visual_contract is not None:
             validate_visual_specification_contract(visual_contract, positive_prompt)
@@ -1668,13 +2042,34 @@ class PromptCompiler:
             raise RegionalStyleError("Prompt Audit failed: hard leg geometry is incomplete or conflicting")
         if not audit_pose_intent_prompt(compiled_prompt, intent_contract.requested_intent)["passed"]:
             raise RegionalStyleError("Prompt Audit failed: pose intent section is incomplete")
+        image_prompt = _compose_image_prompt(
+            original_user_input=original_user_input,
+            character_identity=character_identity,
+            safe_style=safe_style,
+            face_selection=face_selection,
+            creative_brief=normalized_brief,
+            design_source=design_source,
+            transparent_background=transparent_background,
+            explicit_constraints=explicit_constraints,
+            visual_contract=visual_contract,
+            pose_text=pose_text,
+            resolved_pose_family=resolved_pose_family,
+            intent_contract=intent_contract,
+            lower_body_variables=lower_body_variables,
+            game_rules=game_rules,
+            game_instructions=game_instructions,
+            reference_bundle=reference_bundle,
+            prohibited_constraints=prohibited_constraints,
+            explicit_negative_constraints=explicit_negative_constraints,
+            game_style_id=game_fragment.get("game_style_id"),
+        )
         return PromptBundle(
             rendering_foundation,
             selection.regional_visual_language,
             selection.regional_visual_language_source,
             safe_style,
-            positive,
-            negative + leg_negative,
+            tuple(self.policy.get("mandatory_positive", ())) + positive,
+            mandatory_negative + regional_negative + leg_negative,
             lower_body_variables,
             lower_body_constraints,
             compiled_prompt,
@@ -1726,6 +2121,10 @@ class PromptCompiler:
             game_style_fallback_reason=game_style_fallback_reason,
             reference_conditioning=reference_context,
             creation_mode=creation_mode,
+            image_prompt=image_prompt,
+            design_source=design_source,
+            transparent_background=transparent_background,
+            creative_brief=normalized_brief,
         )
 
 
