@@ -1,35 +1,77 @@
 # anime-character-director
 
-`A Codex Skill for designing and generating commercial anime / gacha game characters.`
+**Current release: `v1.4.0` · `ANIME_CHARACTER_DIRECTOR = RELEASED`**
 
-面向现代商业二次元游戏角色设计与立绘生成的 Codex Skill。
+Design an original 2D game character in Codex. Describe one memorable detail, choose how much you want to direct, and let the Skill turn the idea into a full-body illustration with `$imagegen`.
 
-> One Skill. Three creation modes. From a character idea to a finished commercial anime/gacha illustration with Codex `$imagegen`.
+用一句话说出角色最值得记住的地方。你可以让 AI 完成设计，也可以亲自挑选轮廓、服装与动作，再由 Codex 生成完整立绘。
 
-**Current release: `v1.3.0` · `ANIME_CHARACTER_DIRECTOR = RELEASED`**
+[Quick start / 快速上手](#quick-start) · [Installation / 安装](#installation) · [Changelog / 更新记录](CHANGELOG.md)
 
-## v1.3.0 — Constraint Fidelity & Intelligent Repair
+## v1.4.0 · Creativity-First
 
-v1.3.0 strengthens the boundary between human-owned character requirements, runtime defaults, and post-generation repair decisions.
+> 她捏着一只黄铜怀表，像在等某个人的最后一分钟。铜橘色高马尾麻花辫，钴蓝短西装，单腿黑丝，微错步站立。
 
-- **Face Aesthetic Isolation** — Fresh runs default to an East Asian commercial-gacha facial design language unless the current request explicitly asks for another facial aesthetic. Face-style preferences from previous runs are not inherited automatically.
-- **Explicit User Constraint Preservation** — Natural-language requirements such as costume, props, body proportions, legwear, footwear, palette, and non-human features are extracted as human-owned constraints and cannot be silently replaced by QUICK or AI_DECIDE defaults. Explicit constraint coverage is checked before generation.
-- **Safer Repair Decisions** — Strict visual fidelity is separated from repair necessity. AI-generated secondary deviations remain visible to the critic but do not automatically trigger risky full-image regeneration when the user's requirements are already satisfied.
+The Skill writes a `CreativeBrief` and can propose distinct character and art directions. Python carries the original request through compilation, locks explicit choices and checks technical constraints. A prop or gesture can reach the image prompt even when the extractor has no matching field.
 
-## Creativity-First & Style Conditioning Updates
+模型先设计角色，再把创意简报和候选方向交给 Python。即使某个细节没有命中提取规则，用户原文仍会进入生图提示词。明确指定的服装、道具和姿态优先于自动建议。
 
-- **LLM-Authored `CreativeBrief` Protocol** — The Skill (LLM) directly authors concrete concept hooks, facial/hair design, costume architecture, iconic anchors, 60/30/10 palettes, and expressive poses via `CreativeBrief`, while Python protects constraint locking, workflow persistence, and leg-safety invariants.
-- **Dual Prompt Compilation & Modern Gacha SSR Baseline** — `PromptBundle.prompt` remains the auditable specification record, while `$imagegen` receives a concise art-directed `image_request["prompt_text"]` tuned to modern East Asian commercial 2D gacha SSR rendering (delicate tinted fine lineart, luminous translucent skin, layered jewel-like eyes, soft rim light) without flat TV-anime cel-blocks or greasy 2.5D glare.
-- **Game-Specific Style Leads & Optional Local Reference Library** — Selecting any of the four reviewed styles (`genshin_impact`, `zenless_zone_zero`, `wuthering_waves`, `neverness_to_everness`) replaces the generic baseline lead with a dedicated style directive and 8-slot rendering profile. When configured via local `anime-character-director.local.yaml`, `yaml_plus_local_references` attaches up to 3–4 validated cross-character official references strictly outside Git.
-- **Deterministic Transparent Alpha Cleanup** — `scripts/clean_transparent_alpha.py` (`runtime/alpha_cleanup.py`) clears border-connected low-alpha exterior haze on generated PNGs without re-rendering or harming hair, sheer fabric, stockings, or edge-touching solid pixels.
+- **Two prompts / 双轨提示词** — `PromptBundle.prompt` records the design for review. `image_request["prompt_text"]` gives ImageGen the visual instructions. 审计记录保留约束与来源，生图端读到的是精炼的画面描述。
+- **SSR rendering / 默认二游质感** — Fine tinted lines, layered jewel-like irises, translucent skin and soft rim light. 默认画法用细彩线、柔和明暗过渡和材质反光，减少生硬平涂与油亮高光。
+- **Pose / 自然站姿** — Weight shifts onto one leg and hands have a job, such as holding a watch chain or catching a coat hem. 以重心、错步和握持动作减少对称站姿与悬空张手，保留双腿不交叉的要求。
 
-Users do not need to manually translate ordinary character-design requests into prompt-engineering syntax. Explicit visual requirements are extracted and protected by the runtime.
+## Same Character × Four Game Rendering Styles Showcase（同角色四游戏画风实测）
 
-Anime Character Director turns a character idea into a coherent, production-oriented 2D anime-game character design. After the selected mode resolves the design and the local Runtime validates it, the Skill hands the result to Codex built-in `$imagegen` and runs the existing technical quality audit.
+One timekeeper brief, four rendering profiles. Each run used the same candidate and runtime seed, with three local style references for the selected game. Compare the hair highlights, jacket folds and light along the legs. These are original generated characters. Only the finished cutouts are included here.
+
+四张图共用同一份怀表角色简报、候选和运行时种子，每次切换游戏画风及对应的三张本地参考图。点击图片查看透明底原尺寸立绘。
+
+| 原神 · Genshin Impact | 绝区零 · Zenless Zone Zero | 鸣潮 · Wuthering Waves | 异环 · Neverness to Everness |
+|:---:|:---:|:---:|:---:|
+| [![Warm gold trim and pale shadows](docs/assets/readme/v1.4-showcase/case01_genshin.png)](docs/assets/readme/v1.4-showcase/case01_genshin.png) | [![Graphic folds and magenta rim light](docs/assets/readme/v1.4-showcase/case02_zzz.png)](docs/assets/readme/v1.4-showcase/case02_zzz.png) | [![Muted copper hair and cool slate shadows](docs/assets/readme/v1.4-showcase/case03_wuwa.png)](docs/assets/readme/v1.4-showcase/case03_wuwa.png) | [![Violet-blue satin and soft luminous skin](docs/assets/readme/v1.4-showcase/case04_nte.png)](docs/assets/readme/v1.4-showcase/case04_nte.png) |
+| 暖金细线、明亮浅影 | 硬朗色块、霓虹边光 | 冷灰暗部、细腻过渡 | 紫蓝柔光、轻透衣摆 |
+| `genshin_impact` | `zenless_zone_zero` | `wuthering_waves` | `neverness_to_everness` |
+
+In one shuffled review, the reviewer matched all four images. Zenless Zone Zero was the clearest match. Genshin Impact and Neverness to Everness were easier to confuse. The watch and braid carried across all four, while coat length, ornaments and framing varied.
+
+一次打乱顺序的盲评中，四张都猜对了，只有绝区零达到高置信。原神与异环较容易混淆。四张均保留了怀表和铜橘色辫发，未见参考角色的兽耳或角，但衣摆、饰件和留白仍有变化。
+
+<details>
+<summary>Another original design · 异环画风的另一位原创角色</summary>
+
+A separate text-only style run pairs porcelain horns and translucent teal gauze with a closed pearl fan. 这张独立样例只使用文字风格配置，便于观察瓷角、翼膜与薄纱的材质差异。
+
+<img src="docs/assets/readme/v1.4-showcase/case04_succubus_nte.png" width="360" alt="Original lavender-haired fantasy character with porcelain horns, violet wings and a folded fan">
+
+</details>
+
+### Optional local references / 可选本地参考图
+
+Each supported profile supplies its own opening art direction and eight rendering instructions covering contours, internal edges, primary shadows, gradients, detail density, skin, reflections and local contrast. Explicit choices take priority. The packaged YAML works on its own.
+
+1. Copy [the example config](anime-character-director.local.example.yaml) to `~/.codex/anime-character-director.local.yaml`. Set `local_assets.root` to a folder outside Git. 在仓库外准备图库，配置文件与真实图片均留在本机。
+2. Put `game_style_references/manifest.json` and the artwork under that root. Use the [example manifest](references/local_style_references/manifest.example.json) and [schema](references/local_style_references/manifest.schema.json) for IDs, relative paths, dimensions and hashes. 按示例填写真实图片信息，路径相对于图库目录。
+3. Run `py -3.11 -m runtime.style_references inspect-all` from the repository root. 检查图库后，在请求里加上“按鸣潮画风”等风格要求。
+
+In `auto` mode a valid selection enables `yaml_plus_local_references`. The Skill passes the selected images to ImageGen with the prompt (three by default, four maximum). Missing or invalid selections fall back to YAML with a diagnostic. Set `local_references.reference_conditioning_mode` to `yaml_only` for a text-only comparison.
+
+默认每次选取三张可用参考图，随提示词一起送入生图工具。图片用于指导画法，角色身份仍由当前简报决定。可通过 `image_request["used_local_references"]` 和 `image_request["reference_image_paths"]` 核对实际选择。[Reference guide / 接入说明](references/local_style_references/README.md)
+
+### Transparent PNG cleanup / 透明底去噪
+
+With Pillow installed, run this from the repository root. The example keeps the input PNGs and writes cleaned copies to a separate directory.
+
+```powershell
+py -3.11 scripts/clean_transparent_alpha.py --input ./outputs/raw --output ./outputs/cleaned --json
+```
+
+The tool removes faint haze connected to the canvas border. All four showcase runs reported `solid_pixel_delta == 0`. Inspect fine hair and sheer edges against a contrasting background as well.
+
+工具只清理与画布边界连通的低透明度残留。四张示例的实心像素数均未变化。极淡的发丝、薄纱与丝袜边缘仍需对照原图复核。[CLI details / 参数说明](scripts/README.md)
 
 ## Gallery
 
-The current release gallery uses four diverse primary results from Generation Quality Benchmark v2: urban fantasy, dynamic mechanical, non-human, and warm memory/archive directions.
+The following four earlier results from Generation Quality Benchmark v2 cover urban fantasy, dynamic mechanical, non-human, and warm memory/archive directions.
 
 | USER_DECIDE replay / urban fantasy | AI_DECIDE / mechanical action |
 |---|---|
@@ -277,14 +319,14 @@ The local Runtime owns validation, persistence, constraints, candidate resolutio
 - Explicit user requirements outrank recommendations and defaults.
 - Technical anatomy failures can block delivery or enter bounded repair; aesthetic disagreement remains Human-owned.
 - No external Agent, LLM API, image API, or ComfyUI pipeline is required.
-- The Skill never targets a named existing character, game, artist, or recognizable style.
+- Game profiles guide rendering. Keep the character original and avoid copying a reference character's face, outfit, emblem, or silhouette.
 
 ## Installation
 
 This repository is itself the Skill root. Clone or download it into the user-level Codex Skills directory; do not add another `skills/anime-character-director/` nesting layer.
 
 ```powershell
-git clone https://github.com/glt258/anime-character-director.git "%USERPROFILE%\.codex\skills\anime-character-director"
+git clone https://github.com/glt258/anime-character-director.git "$env:USERPROFILE\.codex\skills\anime-character-director"
 ```
 
 ## Documentation

@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.4.0
+
+**Creativity-First Architecture, SSR Gacha Rendering & Local Style Reference Conditioning**
+
+### English
+
+- **Character design.** The Skill can pass an authored `CreativeBrief`, character candidates and art directions into the workflow. The original request reaches the image prompt even when a detail escapes structured extraction. Python preserves explicit choices, session state and pose constraints.
+- **Two prompt outputs.** `PromptBundle.prompt` keeps the audit record. ImageGen receives the concise `image_request["prompt_text"]`. The default SSR treatment calls for tinted fine lines, translucent skin, layered jewel-like eyes and soft rim light to reduce flat TV-style shading and oily highlights.
+- **Four rendering profiles.** Genshin Impact (`genshin_impact`), Zenless Zone Zero (`zenless_zone_zero`), Wuthering Waves (`wuthering_waves`) and Neverness to Everness (`neverness_to_everness`) each have a dedicated prompt lead and eight projected rendering instructions. An optional external library enables `yaml_plus_local_references`. The showcase uses the same original timekeeper brief across all four profiles.
+- **Pose and transparency.** Natural weight shifts and purposeful grips replace rigid stance and open-hand defaults. The new `scripts/clean_transparent_alpha.py` CLI uses `runtime/alpha_cleanup.py` to remove faint border-connected haze. All four showcase images kept their solid-pixel counts. Check delicate hair and sheer edges against the originals.
+- **Documentation.** Updated the Skill handoff and script instructions, repaired obsolete prototype and Wiki links, and added five original illustrations. The release includes no official reference images or private library configuration.
+
+### 中文
+
+- **模型主导角色设计。** 模型通过 `CreativeBrief` 提交具体设计和候选方向。原始需求进入生图提示词，正则未提取到的创意也能保留。Python 负责显式约束、会话持久化和姿态底线。
+- **双轨提示词与 SSR 渲染。** 审计记录和生图指令分开。默认画法以细彩线、通透肤色、多层宝石瞳与柔和轮廓光减轻生硬平涂和油亮高光。
+- **四套游戏画风。** 原神、绝区零、鸣潮与异环各有专属风格开头和八项渲染指令。可通过仓库外的 `anime-character-director.local.yaml` 接入本地图库。四张怀表角色样例保留了同一设计的核心特征，衣摆和饰件仍有变化。
+- **自然姿态与透明底。** 通过单腿承重、错步和具体握持动作减少僵硬站姿与悬空张手。新增确定性 Alpha 去噪工具。四张对照图均为 `solid_pixel_delta == 0`，发丝、薄纱与丝袜边缘可对照原图检查。
+- **文档与示例。** 同步 README、Skill 及脚本说明，修复旧原型路径和 Wiki 失效链接。新增五张原创立绘，官方参考图与本地私有配置留在仓库外。
+
 ## v1.3.0 — 2026-09-18
 
 Status: `ANIME_CHARACTER_DIRECTOR = RELEASED`

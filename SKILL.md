@@ -7,7 +7,7 @@ description: Direct original commercial 2D anime-game character creation through
 
 This skill is an Anime Character Art Director.
 
-Release status: `v1.3.0` — `ANIME_CHARACTER_DIRECTOR = RELEASED`.
+Release status: `v1.4.0` — `ANIME_CHARACTER_DIRECTOR = RELEASED`.
 
 The public product exposes exactly three top-level creation modes: `QUICK`, `AI_DECIDE`, and `USER_DECIDE`. The default mode is `AI_DECIDE`. Benchmark, Gate, Persistent Runner, and Candidate Generator are internal implementation terms, not user-facing modes.
 
@@ -238,7 +238,11 @@ Only an explicit Human request may override the rendering style, for example `ed
 
 The default is `null` and therefore preserves the global contract. `QUICK` and `AI_DECIDE` keep it unset unless the Human explicitly requests a game rendering language. `USER_DECIDE` exposes `参考游戏画风` with Default / Genshin Impact / Zenless Zone Zero / Wuthering Waves / Neverness to Everness / Custom-or-unspecified. All aliases resolve through `runtime/game_style_runtime.py`; callers must not parse profile YAML directly.
 
-The resolver consumes only packaged reviewed profiles under `references/game_styles/`. v2 profiles expose a structured rendering signature: contour, internal edge, primary shadow, secondary gradient, detail frequency, and explicitly marked `no reliable discriminator` slots. `StylePromptProjector` emits 5–8 core HOW rules plus at most 2 supporting rules, each with evidence, confidence, strength, and a contrastive HOW instruction. PromptCompiler places them in a `Rendering specialization:` section; the game name remains metadata/debug only. Explicit user rendering preferences are processed first and each rule records `applied`, `adapted`, or `dropped` with a conflict reason. An unsupported game keeps the original request and fallback reason for audit, then proceeds with the global style without mapping to another game. The `STYLE_DIFFERENCE_VALIDITY_GATE` requires both character preservation PASS and a clear character-subject rendering difference; a background-only or `SUBTLE_DIFFERENCE` result is not sufficient. The global Gacha Style Gate, pose rules, anatomy gate, and literal-copy protection remain mandatory.
+The resolver uses the reviewed profiles in `references/game_styles/`. Each of the four profiles projects eight rendering instructions by default, covering contour, internal edges, primary shadows, secondary gradients, detail density, skin, material highlights and local contrast. Explicit rendering preferences take priority. Each rule records `applied`, `adapted`, or `dropped` with a conflict reason. An unsupported game keeps the original request and fallback reason for audit, then proceeds with the global style without mapping to another game.
+
+The audit prompt records `Rendering specialization:`. The image prompt uses the selected game's dedicated opening direction and a `Rendering treatment:` paragraph. When the [local library](references/local_style_references/README.md) resolves to `yaml_plus_local_references`, attach the validated images at the ImageGen handoff. Keep original character identity and explicit user choices intact.
+
+The `STYLE_DIFFERENCE_VALIDITY_GATE` requires both character preservation PASS and a clear character-subject rendering difference; a background-only or `SUBTLE_DIFFERENCE` result is not sufficient. The global Gacha Style Gate, pose rules, anatomy gate, and literal-copy protection remain mandatory.
 
 The default Gacha Rendering Style Gate evaluates the actual image across `anime_style`, `gacha_read`, `rendering_polish`, `face_fidelity`, `material_readability`, `presentation_fit`, `drift_type`, `confidence`, and `result`. It is separate from S1 Anime 2D and from Anatomy Integrity. Do not add ornaments, effects, weapons, UI, or background clutter merely to pass it. Keep design density diverse while requiring a stable commercial rendering medium and sufficient rendering density.
 
@@ -408,7 +412,7 @@ When `$imagegen` returns a transparent PNG with faint exterior alpha haze (for e
 py -3.11 scripts/clean_transparent_alpha.py --input <png> --output <cleaned_png> --json
 ```
 
-This clears only border-connected low-alpha exterior pixels (and their RGB bleed) while leaving opaque pixels, 1px subject antialiasing rims, edge-touching high-alpha hair/boots, and interior sheer fabric or stockings untouched.
+With the [default settings](scripts/README.md), cleanup targets border-connected pixels at alpha 24 or below and protects a qualifying one-pixel antialiasing rim. Compare the output with the original, especially around fine hair, sheer fabric and stockings. Check `solid_pixel_delta` and inspect the actual exterior pixels again before reporting a pass.
 
 ## VISUAL SPECIFICATION CONTRACT / PROMPT ADHERENCE
 
