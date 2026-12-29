@@ -335,3 +335,31 @@ def test_p25_game_style_replaces_default_lead_and_avoids_self_contradiction() ->
     assert "fantasy-RPG gacha" in genshin
     assert "dark muddy shadows" in genshin
     assert "flowing translucent hair highlights" not in genshin
+
+
+def test_p26_anti_western_gacha_guardrails_in_skill_and_image_prompt() -> None:
+    from pathlib import Path
+    from runtime.game_style_runtime import CharacterDesignContext, project_game_style, resolve_game_style
+    from runtime.regional_style_runtime import PromptCompiler
+
+    skill_text = (Path(__file__).resolve().parents[1] / "SKILL.md").read_text(encoding="utf-8")
+    assert "shaved undercut" in skill_text
+    assert "voluptuous" in skill_text
+    assert "comic-inspired" in skill_text
+    assert "<= 250 English words" in skill_text
+
+    compiler = PromptCompiler()
+    marker = "Western comic or Western action-game facial and body proportions"
+    default_prompt = compiler.compile(
+        character_visual_style="modern gacha character",
+        character_identity="adult woman; sleek hairstyle; poised stance",
+    ).image_prompt
+    assert marker in default_prompt
+    for style_id in ("genshin_impact", "zenless_zone_zero", "wuthering_waves", "neverness_to_everness"):
+        frag = project_game_style(resolve_game_style(style_id), CharacterDesignContext())
+        prompt = compiler.compile(
+            character_visual_style="modern gacha character",
+            character_identity="adult woman; sleek hairstyle; poised stance",
+            game_style_fragment=frag,
+        ).image_prompt
+        assert marker in prompt, f"Missing anti-western avoid marker for {style_id}"
