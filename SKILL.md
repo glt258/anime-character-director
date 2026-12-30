@@ -378,6 +378,18 @@ When invoking `start_workflow(...)` or `InteractionRuntime.create_session(...)`:
 - In `USER_DECIDE`, author 3–4 genuinely distinct `character_candidates` and `art_candidates` tailored to the user's prompt (each with its own `creative_brief` and `design_dna`) and pass them into `start_workflow(..., character_candidates=..., art_candidates=...)`.
 - At the `$imagegen` handoff, pass `compiled_prompt["image_request"]["prompt_text"]` (the clean art-directed `image_prompt` built for image generation, free of bureaucratic audit metadata) along with `transparent_background = compiled_prompt["image_request"]["transparent_background"]` and any validated `reference_image_paths`. Keep `compiled_prompt["prompt"]` as the auditable specification record.
 
+## SAME-CHARACTER CANON & VARIANTS (v1.5)
+
+When a Human approves a generated character standee and asks to freeze it as Character Canon or generate Same-Character follow-up assets (new pose, expression variant, outfit/skin swap, or turnaround/back view), use the lightweight `runtime/character_canon.py` module or `scripts/character_canon_cli.py` instead of re-running fresh character creation:
+
+1. **Freeze Character Canon (Human approval required)**: call `freeze_character_canon(...)` / `freeze_canon_from_session(...)` (or `py -3.11 scripts/character_canon_cli.py freeze ...`) to persist `character_canon/<character_id>/<canon_version>/character_canon.json` + SHA-256 verified `master_character.png`. Never overwrite an existing approved Canon version silently; bump to `v1.1` / `v2` to preserve lineage.
+2. **Compile a Same-Character Variant**: call `compile_same_character_request(canon, variant_type=..., variant_request=...)` (or `py -3.11 scripts/character_canon_cli.py variant ...`) with one of four supported types:
+   - `pose_variant` — locks face, hair, body, costume, footwear, palette, and signature prop; varies stance, weight, arms, and motion.
+   - `expression_variant` — locks character identity, hairstyle, ornaments, and costume; varies facial expression, gaze, and subtle hand/head reaction (`framing`: `bust`, `three_quarter`, or `full_body`).
+   - `outfit_variant` — locks face, eyes, hair color/style, compatible head ornaments, and body proportions; swaps only outfit, legwear, and footwear into the requested skin.
+   - `turnaround_view` — locks full character design to produce a `back_view` standee or aligned `three_view_sheet`.
+3. **Dual-channel `$imagegen` handoff**: `compile_same_character_request(...)` returns a standard `CompiledImageRequest` whose `reference_image_paths[0]` is always `master_character.png` (`identity_master`, highest priority) followed by 0–2 optional secondary game-style references (`style_rendering_only`, default 1). Pass `prompt_text`, `transparent_background`, and the ordered `reference_image_paths` directly to `$imagegen`, then run `scripts/clean_transparent_alpha.py` for transparent cutouts.
+
 ## Interaction runtime and generation boundary
 
 The implementation lives in `runtime/interaction_runtime.py` and reuses `runtime/visual_preference_runtime.py` plus `runtime/regional_style_runtime.py`. Final prompt compilation is allowed only after the selected mode's resolution strategy has produced a complete design. `GENERATION_READY` means the `PromptBundle` is valid and ready for the Skill's later `$imagegen` phase; it is not itself a generated asset or Human aesthetic approval.

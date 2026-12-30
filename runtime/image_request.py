@@ -26,6 +26,8 @@ class CompiledImageRequest:
     transparent_background: bool = True
     design_source: str = "fallback_template"
     audit_prompt_text: str = ""
+    task_type: str = "new_character"
+    canon_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the stable backend handoff without changing the prompt."""

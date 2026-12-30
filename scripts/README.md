@@ -9,6 +9,7 @@ The reusable product remains the Skill layer: `SKILL.md`, the bundled `docs/`, `
 - `scripts/repository_guard.py` — Guards source-repository development boundaries from mutating local installed Skill directories.
 - `scripts/run_three_mode_ux_acceptance_v1.py` — Runs the three-mode (`QUICK` / `AI_DECIDE` / `USER_DECIDE`) interaction UX acceptance suite.
 - [clean_transparent_alpha.py](clean_transparent_alpha.py) — Clean faint haze in transparent character PNGs using [the Alpha cleanup module](../runtime/alpha_cleanup.py).
+- [character_canon_cli.py](character_canon_cli.py) — Freeze an approved master standee as a versioned Character Canon and compile dual-channel Same-Character variant requests (`pose_variant`, `expression_variant`, `outfit_variant`, `turnaround_view`) via [character_canon.py](../runtime/character_canon.py).
 
 ## Clean transparent PNGs / 透明底去噪
 
