@@ -389,6 +389,12 @@ When a Human approves a generated character standee and asks to freeze it as Cha
    - `outfit_variant` — locks face, eyes, hair color/style, compatible head ornaments, and body proportions; swaps only outfit, legwear, and footwear into the requested skin.
    - `turnaround_view` — locks full character design to produce a `back_view` standee or aligned `three_view_sheet`.
 3. **Dual-channel `$imagegen` handoff**: `compile_same_character_request(...)` returns a standard `CompiledImageRequest` whose `reference_image_paths[0]` is always `master_character.png` (`identity_master`, highest priority) followed by 0–2 optional secondary game-style references (`style_rendering_only`, default 1). Pass `prompt_text`, `transparent_background`, and the ordered `reference_image_paths` directly to `$imagegen`, then run `scripts/clean_transparent_alpha.py` for transparent cutouts.
+4. **Mandatory Post-Generation Anatomy & Torso-Axis Gate (blocking before delivery)**: before delivering any Same-Character variant PNG to the user, Codex MUST visually inspect the actual image and explicitly verify **Torso-Pelvis-Leg Facing Consistency**:
+   - **No chest-and-back simultaneous facing**: the front chest/navel and full open back must never both face the camera at once;
+   - **No rear-torso + front-legs split**: when the back/open-back faces the camera, both thighs, knees, calves, and heels must also face away on the same rear or rear-3/4 anatomical plane (never front-facing knees/toes attached to a rear-facing torso);
+   - **Natural neck rotation**: head turns (including look-back poses) must remain within natural physiological range (`<= 70°`), never an unnatural 180° spine/neck twist;
+   - **Limb, hand, foot, and Canon integrity**: hands/feet/wings/horns/tail remain intact and consistent with `master_character.png`.
+   - If ANY of these checks fail, **mark `ANATOMY_FAIL`, block delivery immediately (never hand a broken-spine image to the user)**, and run at most one corrected regeneration before re-inspecting.
 
 ## Interaction runtime and generation boundary
 

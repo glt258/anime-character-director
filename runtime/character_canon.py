@@ -335,6 +335,56 @@ def _strip_face_expression_tail(face_text: str) -> str:
     return face_text.strip().rstrip(".")
 
 
+_REAR_OR_LOOKBACK_TOKENS = (
+    "回眸",
+    "回头",
+    "背身",
+    "背面",
+    "露背",
+    "美背",
+    "over shoulder",
+    "over her shoulder",
+    "over the shoulder",
+    "looking back",
+    "look back",
+    "glancing back",
+    "rear three-quarter",
+    "rear-side three-quarter",
+    "rear view",
+    "back view",
+    "open back",
+    "open-back",
+    "bare back",
+    "backless",
+    "turning away",
+)
+
+
+def _is_rear_or_lookback_request(variant_type: str, variant_request: str, view_mode: str | None) -> bool:
+    if variant_type == "turnaround_view" and view_mode == "back_view":
+        return True
+    if variant_type in {"expression_variant", "turnaround_view"}:
+        return False
+    lowered = str(variant_request or "").casefold()
+    return any(token in lowered for token in _REAR_OR_LOOKBACK_TOKENS)
+
+
+def _adapt_lead_for_view(lead: str, *, variant_type: str, view_mode: str, is_rear_pose: bool) -> str:
+    if variant_type == "turnaround_view":
+        replacement = (
+            "anatomically coherent full rear-view character presentation"
+            if view_mode == "back_view"
+            else "aligned front, side, and rear character turnaround presentation"
+        )
+        return lead.replace("readable front-facing character presentation", replacement)
+    if is_rear_pose:
+        return lead.replace(
+            "readable front-facing character presentation",
+            "anatomically coherent rear three-quarter character presentation",
+        )
+    return lead
+
+
 def compile_same_character_request(
     canon: CharacterCanon,
     *,
@@ -420,8 +470,10 @@ def compile_same_character_request(
         role_map.append({"index": idx, **item})
 
     # 1. Style lead + dual-channel reference contract
+    is_rear_pose = _is_rear_or_lookback_request(vtype, req_text, resolved_view)
     style_directive = _GAME_STYLE_IMAGE_DIRECTIVES.get(style_id or "")
-    lead = str(style_directive["lead"]) if style_directive else _DEFAULT_SSR_LEAD
+    raw_lead = str(style_directive["lead"]) if style_directive else _DEFAULT_SSR_LEAD
+    lead = _adapt_lead_for_view(raw_lead, variant_type=vtype, view_mode=resolved_view, is_rear_pose=is_rear_pose)
     if style_ref_paths:
         ref_clause = (
             "Reference image roles: Image 1 is the approved master character reference (highest priority) — "
@@ -474,11 +526,23 @@ def compile_same_character_request(
     paragraphs.append("MUST PRESERVE:\n" + "\n".join(preserve_lines))
 
     # 3. ONLY CHANGE (variant-specific directive)
+    if is_rear_pose and vtype in {"pose_variant", "outfit_variant"}:
+        poise_clause = (
+            "Anatomically coherent rear three-quarter poise: shoulders, upper back, spine, hips, buttocks, and the backs of both thighs, knees, calves, and heels must all face consistently away at the same angle; "
+            "only the head turns comfortably (~45-60 degrees) over the near shoulder toward the viewer. "
+            "Never twist the chest, navel, or front-facing knees/toes 180 degrees toward the camera while showing the back; keep both legs naturally separated and uncrossed."
+        )
+    else:
+        poise_clause = (
+            "Keep shoulders, chest, pelvis, knees, and toes aligned consistently on one natural frontal anatomical axis (no impossible torso counter-twist), "
+            "with natural weight shift, relaxed hip-and-leg poise, and uncrossed legs (avoid stiff symmetrical A-stance or crossed thighs/knees/ankles)."
+        )
+
     if vtype == "pose_variant":
         change_block = (
             f"ONLY CHANGE — New Pose Variant: {req_text.rstrip('.')}. "
             "Keep the exact same face, hair, costume, footwear, palette, and signature prop from Image 1 while updating only the stance, weight shift, arm/hand action, and subtle head/cloth motion. "
-            "Keep the front silhouette readable with natural weight shift, relaxed hip-and-leg poise, and uncrossed legs (avoid stiff symmetrical A-stance or crossed thighs/knees/ankles)."
+            f"{poise_clause}"
         )
     elif vtype == "expression_variant":
         framing_label = {
@@ -494,13 +558,14 @@ def compile_same_character_request(
         change_block = (
             f"ONLY CHANGE — New Outfit / Skin Variant: {req_text.rstrip('.')}. "
             "Design the new outfit cleanly in modern East Asian commercial gacha grammar (cohesive 60/30/10 color blocking, layered asymmetric cuts, refined 2D materials) while keeping the character unmistakably the exact same woman as Image 1. "
-            "Keep the front silhouette readable with natural weight shift, relaxed hip-and-leg poise, and uncrossed legs."
+            f"{poise_clause}"
         )
     else:  # turnaround_view
         if resolved_view == "back_view":
             change_block = (
                 f"ONLY CHANGE — Back View Standee: {req_text.rstrip('.')}. "
-                "Render a clean full-body rear view of the exact same character from Image 1, showing the back of her hairstyle, hair ornaments, back neckline/closures, rear skirt/coat drape, footwear heels, and silhouette with complete structural consistency."
+                "Render a clean full-body rear view of the exact same character from Image 1, showing the back of her hairstyle, hair ornaments, back neckline/closures, rear skirt/coat drape, footwear heels, and silhouette with complete structural consistency. "
+                "Keep shoulders, spine, hips, glutes, and the backs of both thighs, knees, calves, and heels aligned consistently away from the viewer on one continuous rear anatomical axis; never twist the chest or front legs toward the camera."
             )
         else:
             change_block = (
@@ -523,7 +588,12 @@ def compile_same_character_request(
 
     # 5. Avoid
     base_avoid = list(style_directive["avoid"]) if style_directive else list(_DEFAULT_SSR_AVOID)
-    same_char_avoid: list[str] = []
+    same_char_avoid: list[str] = [
+        "impossible 180-degree spine twist",
+        "chest and full back facing the camera simultaneously",
+        "front-facing knees or toes attached to a rear-facing torso",
+        "broken neck or unnatural 180-degree head twist",
+    ]
     if not canon.must_not_invent:
         same_char_avoid.extend(
             (
@@ -551,6 +621,7 @@ def compile_same_character_request(
             "variant_type": vtype,
             "framing": resolved_framing,
             "view_mode": resolved_view if vtype == "turnaround_view" else None,
+            "is_rear_or_lookback": is_rear_pose,
             "game_style_id": style_id,
             "reference_conditioning_mode": "canon_plus_style_references" if style_ref_paths else "canon_master_only",
             "reference_roles_by_path": role_map,

@@ -308,3 +308,57 @@ def test_character_canon_cli_freeze_and_variant(tmp_path: Path) -> None:
     assert var_data["task_type"] == "outfit_variant"
     assert var_data["canon_id"] == "midnight_biker:v1"
     assert len(var_data["reference_image_paths"]) == 1
+
+
+def test_rear_lookback_and_open_back_requests_replace_front_facing_clauses(tmp_path: Path) -> None:
+    master = _make_png(tmp_path / "succubus.png", (64, 96))
+    canon, _ = freeze_character_canon(
+        canon_root=tmp_path / "canons",
+        character_id="pearl_succubus",
+        character_name="Pearl Succubus",
+        master_image_path=master,
+        game_style_id="neverness_to_everness",
+        creative_brief=_sample_brief(),
+    )
+
+    lookback_req = compile_same_character_request(
+        canon,
+        variant_type="pose_variant",
+        variant_request="半展折扇轻遮唇角妩媚回眸（不交叉腿）",
+        include_style_references=False,
+    )
+    assert lookback_req.reference_metadata["is_rear_or_lookback"] is True
+    assert "readable front-facing character presentation" not in lookback_req.prompt_text
+    assert "Keep the front silhouette readable" not in lookback_req.prompt_text
+    assert "anatomically coherent rear three-quarter character presentation" in lookback_req.prompt_text
+    assert "backs of both thighs, knees, calves, and heels" in lookback_req.prompt_text
+    assert "impossible 180-degree spine twist" in lookback_req.prompt_text
+    assert "front-facing knees or toes attached to a rear-facing torso" in lookback_req.prompt_text
+
+    open_back_req = compile_same_character_request(
+        canon,
+        variant_type="outfit_variant",
+        variant_request="暗紫丝绒金链高开叉露背晚礼服",
+        include_style_references=False,
+    )
+    assert open_back_req.reference_metadata["is_rear_or_lookback"] is True
+    assert "readable front-facing character presentation" not in open_back_req.prompt_text
+    assert "Anatomically coherent rear three-quarter poise" in open_back_req.prompt_text
+
+    frontal_req = compile_same_character_request(
+        canon,
+        variant_type="pose_variant",
+        variant_request="双手轻叉腰自信正面微笑站姿",
+        include_style_references=False,
+    )
+    assert frontal_req.reference_metadata["is_rear_or_lookback"] is False
+    assert "readable front-facing character presentation" in frontal_req.prompt_text
+    assert "one natural frontal anatomical axis" in frontal_req.prompt_text
+    assert "impossible 180-degree spine twist" in frontal_req.prompt_text
+
+
+def test_skill_documents_v15_mandatory_torso_axis_anatomy_gate() -> None:
+    skill_text = (Path(__file__).resolve().parents[1] / "SKILL.md").read_text(encoding="utf-8")
+    assert "Mandatory Post-Generation Anatomy & Torso-Axis Gate" in skill_text
+    assert "Torso-Pelvis-Leg Facing Consistency" in skill_text
+    assert "ANATOMY_FAIL" in skill_text
