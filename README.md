@@ -2,7 +2,42 @@
 
 Design original 2D game characters in Codex. Start with a single detail, choose how much you want to direct, and generate a full-body illustration with `$imagegen`.
 
-[Quick start](#quick-start) · [Installation](#installation) · [What's new in v1.4.0](#whats-new-in-v140) · [Changelog](CHANGELOG.md)
+[Quick start](#quick-start) · [Installation](#installation) · [What's new in v1.5.0](#whats-new-in-v150) · [What's new in v1.4.0](#whats-new-in-v140) · [Changelog](CHANGELOG.md)
+
+## One approved character, full asset suite (v1.5.0)
+
+Freeze any approved standee as a SHA-256 verified **Character Canon**, then generate consistent **pose variants, expression busts, outfit skins, back views, and aligned three-view turnaround sheets** without losing the character's face, hair, ornaments, or rendering style.
+
+### Original biker character — Zenless Zone Zero style (1 master → 4 consistent assets)
+
+| Approved Master | New Pose | Expression Bust | Summer Skin | Back View |
+|:---:|:---:|:---:|:---:|:---:|
+| [![Master biker standee](docs/assets/readme/v1.5-showcase/biker_master.png)](docs/assets/readme/v1.5-showcase/biker_master.png) | [![Helmet on shoulder pose variant](docs/assets/readme/v1.5-showcase/biker_pose.png)](docs/assets/readme/v1.5-showcase/biker_pose.png) | [![Shy collar-tug expression bust](docs/assets/readme/v1.5-showcase/biker_expression.png)](docs/assets/readme/v1.5-showcase/biker_expression.png) | [![Summer beach skin](docs/assets/readme/v1.5-showcase/biker_summer_skin.png)](docs/assets/readme/v1.5-showcase/biker_summer_skin.png) | [![Full-body back view](docs/assets/readme/v1.5-showcase/biker_back_view.png)](docs/assets/readme/v1.5-showcase/biker_back_view.png) |
+| Canon `v1` master | `pose_variant` | `expression_variant` | `outfit_variant` | `turnaround_view` (`back_view`) |
+
+### Original star astrologer — Genshin Impact style (master, expression, winter skin & turnaround sheet)
+
+| Approved Master | Expression Bust | Winter Velvet Skin |
+|:---:|:---:|:---:|
+| [![Master star astrologer standee](docs/assets/readme/v1.5-showcase/astrologer_master.png)](docs/assets/readme/v1.5-showcase/astrologer_master.png) | [![Gentle mysterious smile bust](docs/assets/readme/v1.5-showcase/astrologer_expression.png)](docs/assets/readme/v1.5-showcase/astrologer_expression.png) | [![Winter velvet gala skin](docs/assets/readme/v1.5-showcase/astrologer_winter_skin.png)](docs/assets/readme/v1.5-showcase/astrologer_winter_skin.png) |
+
+[![Aligned front, side, and back turnaround sheet](docs/assets/readme/v1.5-showcase/astrologer_turnaround.png)](docs/assets/readme/v1.5-showcase/astrologer_turnaround.png)
+
+## What's new in v1.5.0
+
+- **Character Canon freeze & tamper protection.** `runtime/character_canon.py` and `scripts/character_canon_cli.py` freeze an approved standee into a versioned `character_canon.json` + SHA-256 verified `master_character.png` without overwriting prior versions (`v1`, `v1.1`, `v2`).
+- **Four Same-Character variant modes.** Generate `pose_variant`, `expression_variant` (`bust` / `three_quarter` / `full_body`), `outfit_variant` (drops theme-mismatched props and chooses a fresh skin-fitting stance rather than copy-pasting the master pose), and `turnaround_view` (`back_view` or aligned `three_view_sheet`).
+- **Dual-channel reference ordering.** `CompiledImageRequest` always places `master_character.png` first as `identity_master` and optionally appends a secondary game-style reference as `style_rendering_only`, keeping character identity locked while preserving the chosen game's rendering finish.
+- **Anti-Western drift & torso-axis anatomy guardrails.** Concise East Asian commercial gacha brief discipline (`<= 250` words) prevents hero-shooter/vintage drift; rear/look-back/open-back requests automatically replace front-facing clauses with anatomically coherent rear 3/4 alignment, paired with a mandatory post-generation torso-pelvis-leg facing check.
+
+```powershell
+# Freeze an approved master standee as Character Canon v1
+py -3.11 scripts/character_canon_cli.py freeze --canon-root ./canons --character-id star_duchess --character-name "Star Duchess" --master-image ./master.png --game-style genshin_impact
+
+# Compile a Same-Character outfit skin or three-view turnaround request
+py -3.11 scripts/character_canon_cli.py variant --canon ./canons/star_duchess/v1 --variant-type outfit_variant --request "Winter velvet starlight gala dress"
+py -3.11 scripts/character_canon_cli.py variant --canon ./canons/star_duchess/v1 --variant-type turnaround_view --view-mode three_view_sheet --request "Front, side, and back turnaround sheet"
+```
 
 ## One character, four rendering styles
 

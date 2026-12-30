@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.5.0 — 2026-12-30
+
+**Same-Character Canon & Multi-Asset Production**
+
+### English
+
+- **Character Canon persistence (`runtime/character_canon.py`, `scripts/character_canon_cli.py`).** Freeze any human-approved standee into a versioned `character_canon.json` and SHA-256 verified `master_character.png` with lineage tracking (`v1`, `v1.1`, `v2`) and fail-closed tamper detection. Also supports `freeze_canon_from_session` to pull `creative_brief` and `game_style_id` directly from a completed `session.json`.
+- **Four Same-Character variant modes.** Compile consistent `pose_variant`, `expression_variant` (`bust` / `three_quarter` / `full_body`), `outfit_variant`, and `turnaround_view` (`back_view` / aligned `three_view_sheet`) requests directly into `CompiledImageRequest` (`task_type`, `canon_id`). `outfit_variant` explicitly unlocks theme-mismatched handheld props and encourages a fresh stance instead of copy-pasting the master pose.
+- **Dual-channel reference ordering.** Always places `master_character.png` first (`identity_master`, highest priority) and optionally attaches 1–2 secondary game rendering references (`style_rendering_only`), preventing identity drift while keeping the selected game style intact.
+- **East Asian gacha aesthetic & anatomy guardrails.** Added concise gacha brief discipline (`<= 250` words) and anti-Western action-game/vintage proportion avoid clauses to prevent Western character-design drift. Automatically switches front-facing clauses to anatomically coherent rear 3/4 alignment for look-back/open-back/back-view requests, backed by a mandatory post-generation torso-pelvis-leg facing consistency gate in `SKILL.md`.
+- **Showcase & verification.** Added 9 original Same-Character showcase assets under `docs/assets/readme/v1.5-showcase/` (no official game reference images or private configs committed) and expanded unit coverage to 526 tests.
+
+### 中文
+
+- **角色定案冻结与完整性保护（`runtime/character_canon.py`、`scripts/character_canon_cli.py`）。** 支持把人工批准的主立绘冻结为带版本谱系（`v1` / `v1.1` / `v2`）与 SHA-256 校验的 `character_canon.json` + `master_character.png`，默认防覆写、篡改即报错；同时支持直接从已完成的 `session.json` 一键冻结。
+- **四类同角色衍生模式。** 支持编译 `pose_variant`（换姿势）、`expression_variant`（胸像/半身/全身表情差分）、`outfit_variant`（换装皮肤：自动解耦与新皮肤主题不搭的原装手持道具，并鼓励自然新站姿避免“PS 贴皮”）、`turnaround_view`（背面立绘 / 正侧背对齐三视图设定表），直接输出标准 `CompiledImageRequest`。
+- **双路参考图编排。** `reference_image_paths[0]` 始终锁定角色主立绘（`identity_master`），后接 0–2 张可选游戏画风参考图（`style_rendering_only`），锁住同一个人的同时保持对应二游画风不飘移。
+- **防欧美漂移与防 180° 断腰扭头保护。** 在 `SKILL.md` 与编译层加入东亚商业二游审美规范（`creative_brief <= 250` 英文词）与防欧美体型/脸型偏置条款；对回眸/露背/背面需求自动替换正面提示词为解剖一致的背侧 3/4 视角，并在 `SKILL.md` 加入交付前强制躯干-骨盆-双腿朝向一致性阻断检查。
+- **展示与测试。** 新增 9 张纯原创同角色成品图至 `docs/assets/readme/v1.5-showcase/`（零官方版权参考图、零本机私有配置），全量测试扩充至 526 项。
+
 ## v1.4.0
 
 **Creativity-First Architecture, SSR Gacha Rendering & Local Style Reference Conditioning**

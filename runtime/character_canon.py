@@ -515,7 +515,7 @@ def compile_same_character_request(
             preserve_lines.append(f"Color palette & materials (strictly locked): {brief['palette_and_materials'].rstrip('.')}.")
     elif vtype == "outfit_variant":
         preserve_lines.append(
-            "Outfit swap rule: keep the exact same face, eyes, hair color/style, signature head/ear ornaments where compatible, skin tone, and adult anime body proportions from Image 1; replace ONLY the outfit, legwear, and footwear with the new skin requested below."
+            "Outfit swap rule: keep the exact same face, eyes, hair color/style, signature head/ear ornaments, non-human traits (if any), skin tone, and adult anime body proportions from Image 1; replace ONLY the outfit, legwear, and footwear with the new skin requested below. Unless explicitly requested, drop or replace theme-mismatched handheld props/weapons from Image 1 (e.g. do not force an antique fan, weapon, or formal relic into a swimsuit skin)."
         )
 
     for item in extra_preserve:
@@ -558,6 +558,7 @@ def compile_same_character_request(
         change_block = (
             f"ONLY CHANGE — New Outfit / Skin Variant: {req_text.rstrip('.')}. "
             "Design the new outfit cleanly in modern East Asian commercial gacha grammar (cohesive 60/30/10 color blocking, layered asymmetric cuts, refined 2D materials) while keeping the character unmistakably the exact same woman as Image 1. "
+            "Use a fresh, relaxed, theme-fitting stance and natural hand interaction instead of copy-pasting the exact pose and prop-holding arm from Image 1; drop or replace any handheld prop from Image 1 that clashes with the new skin theme unless explicitly requested. "
             f"{poise_clause}"
         )
     else:  # turnaround_view
@@ -602,6 +603,8 @@ def compile_same_character_request(
                 "traits copied from secondary style reference images",
             )
         )
+    if vtype == "outfit_variant":
+        same_char_avoid.append("copy-pasting the exact pose and mismatched handheld prop from Image 1")
     if vtype in {"pose_variant", "outfit_variant"} and "crossed legs or overlapping ankles" not in base_avoid:
         same_char_avoid.append("crossed legs or overlapping ankles")
     for item in (*same_char_avoid, *canon.must_not_invent, *extra_avoid):

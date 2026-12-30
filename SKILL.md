@@ -7,7 +7,7 @@ description: Direct original commercial 2D anime-game character creation through
 
 This skill is an Anime Character Art Director.
 
-Release status: `v1.4.0` — `ANIME_CHARACTER_DIRECTOR = RELEASED`.
+Release status: `v1.5.0` — `ANIME_CHARACTER_DIRECTOR = RELEASED`.
 
 The public product exposes exactly three top-level creation modes: `QUICK`, `AI_DECIDE`, and `USER_DECIDE`. The default mode is `AI_DECIDE`. Benchmark, Gate, Persistent Runner, and Candidate Generator are internal implementation terms, not user-facing modes.
 
@@ -386,7 +386,7 @@ When a Human approves a generated character standee and asks to freeze it as Cha
 2. **Compile a Same-Character Variant**: call `compile_same_character_request(canon, variant_type=..., variant_request=...)` (or `py -3.11 scripts/character_canon_cli.py variant ...`) with one of four supported types:
    - `pose_variant` — locks face, hair, body, costume, footwear, palette, and signature prop; varies stance, weight, arms, and motion.
    - `expression_variant` — locks character identity, hairstyle, ornaments, and costume; varies facial expression, gaze, and subtle hand/head reaction (`framing`: `bust`, `three_quarter`, or `full_body`).
-   - `outfit_variant` — locks face, eyes, hair color/style, compatible head ornaments, and body proportions; swaps only outfit, legwear, and footwear into the requested skin.
+   - `outfit_variant` — locks face, eyes, hair color/style, compatible head ornaments, non-human traits, and body proportions; swaps only outfit, legwear, and footwear into the requested skin, drops or replaces theme-mismatched handheld props from the master image unless requested, and uses a fresh theme-fitting stance instead of copy-pasting the master pose.
    - `turnaround_view` — locks full character design to produce a `back_view` standee or aligned `three_view_sheet`.
 3. **Dual-channel `$imagegen` handoff**: `compile_same_character_request(...)` returns a standard `CompiledImageRequest` whose `reference_image_paths[0]` is always `master_character.png` (`identity_master`, highest priority) followed by 0–2 optional secondary game-style references (`style_rendering_only`, default 1). Pass `prompt_text`, `transparent_background`, and the ordered `reference_image_paths` directly to `$imagegen`, then run `scripts/clean_transparent_alpha.py` for transparent cutouts.
 4. **Mandatory Post-Generation Anatomy & Torso-Axis Gate (blocking before delivery)**: before delivering any Same-Character variant PNG to the user, Codex MUST visually inspect the actual image and explicitly verify **Torso-Pelvis-Leg Facing Consistency**:

@@ -163,6 +163,9 @@ def test_four_same_character_variants_preserve_identity_and_route_changes(tmp_pa
     assert "Costume architecture (strictly locked to Image 1):" not in outfit_req.prompt_text
     assert "Hair design (strictly locked):" in outfit_req.prompt_text
     assert "ONLY CHANGE — New Outfit / Skin Variant:" in outfit_req.prompt_text
+    assert "drop or replace theme-mismatched handheld props/weapons" in outfit_req.prompt_text
+    assert "instead of copy-pasting the exact pose and prop-holding arm from Image 1" in outfit_req.prompt_text
+    assert "copy-pasting the exact pose and mismatched handheld prop from Image 1" in outfit_req.prompt_text
 
     # 4. Turnaround view: three_view_sheet defaults to clean studio sheet (transparent=False); back_view defaults to transparent=True.
     sheet_req = compile_same_character_request(
