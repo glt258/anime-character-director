@@ -2931,7 +2931,12 @@ def _compiler_args(final_design: Mapping[str, Any]) -> dict[str, Any]:
         style_profile=profile.to_dict() if profile is not None else None,
         explicit_constraints=explicit_records,
         roles=final_design.get("reference_roles"),
-        context={"request": identity},
+        context={
+            "request": identity,
+            "original_user_input": final_design.get("original_user_input", ""),
+            "creative_brief": final_design.get("creative_brief") or {},
+            "explicit_constraints": explicit_records,
+        },
         asset_root=final_design.get("reference_asset_root"),
         config=final_design.get("reference_conditioning_config"),
     )

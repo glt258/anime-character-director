@@ -1509,7 +1509,7 @@ def _compose_image_prompt(
         and reference_bundle.get("reference_conditioning_mode") == "yaml_plus_local_references"
     ):
         medium_sentences.append(
-            "Use the attached official style reference images as the primary visual anchor for 2D linework weight, eye and hair rendering grammar, shading contrast, material polish, and color-value atmosphere; keep character identity, exact face, hairstyle, costume, and silhouette completely original."
+            "Attached images are 2D rendering-technique swatches ONLY (match their linework weight, cel-painterly shading contrast, eye and hair brushwork, skin translucency, and material polish). STRICTLY DO NOT copy or blend any reference image's character identity, face, hairstyle, hair bun, hairpins, ornaments, neckline, dress or outfit cut, color layout, pose, animal ears or horns, or weapon shape — the generated character must be 100% original from the text specification below."
         )
     paragraphs.append(" ".join(medium_sentences))
 
@@ -1671,6 +1671,14 @@ def _compose_image_prompt(
             "crossed legs or overlapping ankles",
             "fake magazine text, UI banners, slogans, or comic panels",
         ]
+    if (
+        reference_bundle.get("enabled")
+        and reference_bundle.get("available")
+        and reference_bundle.get("reference_conditioning_mode") == "yaml_plus_local_references"
+    ):
+        avoid_items.append(
+            "copying or blending any attached style-reference character's face, hairstyle, hair bun, hairpins, neckline, outfit cut, animal ears, horns, or silhouette"
+        )
     if prohibited_constraints:
         for item in prohibited_constraints:
             text = str(item.get("text", "")).strip()
@@ -1902,10 +1910,9 @@ class PromptCompiler:
                 (
                     "",
                     "## LOCAL CHARACTER-ART STYLE REFERENCES",
-                    "Use the attached images as game character illustration style references.",
-                    "They may influence rendering and unlocked design space: silhouette language, costume structure, ornament density, accessory organization, material treatment, color organization, visual packaging, and presentation energy.",
-                    "Explicit user constraints have higher priority than any reference-derived style preference.",
-                    "Do not copy a reference character identity, exact face, exact hairstyle, exact outfit, exact emblem, exact accessory combination, or exact character silhouette.",
+                    "Use the attached images strictly as 2D rendering-technique style references only (linework weight, shading contrast, eye/hair brushwork, skin translucency, and material polish).",
+                    "Explicit user constraints have higher priority than any attached style reference.",
+                    "Do not copy a reference character identity, exact face, exact hairstyle, hair bun, hairpins, neckline, exact outfit cut, exact emblem, exact accessory combination, pose, nonhuman ears/horns, or exact character silhouette.",
                     f"Reference conditioning mode: {reference_bundle.get('reference_conditioning_mode')}",
                     f"Style drift policy: {reference_bundle.get('style_drift_policy', 'style_forward')}",
                 )

@@ -396,16 +396,29 @@ class ReferenceLibrary:
         requested_roles = tuple(roles or (context or {}).get("preferred_roles", ()))
         requested_roles = tuple(role for role in requested_roles if role in REFERENCE_ROLES)
         excluded = set((context or {}).get("exclude_canonical_character_ids", ()))
-        selected = _select_references(valid, requested_roles, limit, context or {}, excluded)
+        selected, anti_collision_active, skipped_colliding = _select_references(
+            valid,
+            requested_roles,
+            limit,
+            context or {},
+            excluded,
+        )
+        reasons = [
+            "deterministic_manifest_selection",
+            "cross_character_preferred",
+            f"max_images_capped_at_{MAX_REFERENCE_IMAGES}",
+        ]
+        if anti_collision_active:
+            reasons.append("anti_collision_style_routing")
+        if skipped_colliding:
+            warnings.append(
+                "anti_collision_skipped_references:" + ",".join(skipped_colliding)
+            )
         return StyleReferenceBundle(
             game_style_id=game_style_id,
             library_version=self._manifest["library_version"],
             references=tuple(selected),
-            selection_reason=(
-                "deterministic_manifest_selection",
-                "cross_character_preferred",
-                f"max_images_capped_at_{MAX_REFERENCE_IMAGES}",
-            ),
+            selection_reason=tuple(reasons),
             available=bool(selected),
             fallback_reason=None if selected else "LOCAL_REFERENCE_LIBRARY_ALL_REFERENCES_INVALID",
             warnings=tuple(warnings),
@@ -533,14 +546,258 @@ def _validate_manifest(data: Any) -> None:
                 raise ReferenceManifestError(f"{reference_id}: quality_rank must be 1-5")
 
 
+_SEVERE_COLLISION_THRESHOLD = 8
+
+_VISUAL_TRAIT_KEYWORDS: tuple[tuple[str, int, tuple[str, ...]], ...] = (
+    # Hair color / primary hair impression (highest cloning trigger)
+    (
+        "hair_silver_white",
+        5,
+        (
+            "银白", "银发", "白发", "银灰", "冰银", "冷银", "铂金", "白金",
+            "silver hair", "white hair", "silver-white", "platinum hair",
+            "platinum-white", "frost-silver", "ash-silver", "pale silver",
+        ),
+    ),
+    (
+        "hair_purple",
+        5,
+        (
+            "紫发", "淡紫", "冷紫", "薰衣草", "深紫灰", "紫灰",
+            "lavender", "purple hair", "violet hair", "lilac hair", "amethyst hair",
+        ),
+    ),
+    (
+        "hair_red_pink",
+        5,
+        (
+            "红发", "粉发", "黑红长发", "绯红发", "樱粉", "蜜桃粉",
+            "red hair", "pink hair", "crimson hair", "peach-pink", "rose hair",
+        ),
+    ),
+    (
+        "hair_blonde_gold",
+        5,
+        (
+            "金发", "金色卷发", "金色双马尾", "浅金发",
+            "blonde", "golden hair", "honey-blonde", "champagne-blonde",
+        ),
+    ),
+    (
+        "hair_blue_black",
+        5,
+        (
+            "蓝黑短发", "蓝黑长发", "深蓝短发", "深蓝长发", "蓝白渐变发", "黑色长直发", "黑发", "午夜蓝黑",
+            "blue-black", "midnight blue", "dark blue hair", "navy hair", "black hair",
+        ),
+    ),
+    (
+        "hair_green",
+        5,
+        (
+            "绿发", "墨绿长发", "浅绿发", "薄荷绿",
+            "green hair", "emerald hair", "mint hair",
+        ),
+    ),
+    # Outfit palette & dominant silhouette (secondary cloning trigger)
+    (
+        "palette_purple",
+        3,
+        (
+            "紫黑", "白紫", "冷紫", "深紫", "靛紫", "紫红",
+            "purple", "violet", "indigo", "plum",
+        ),
+    ),
+    (
+        "palette_crimson_red",
+        3,
+        (
+            "红黑", "酒红", "绯红", "红白", "黑红白",
+            "crimson", "burgundy", "scarlet", "wine red",
+        ),
+    ),
+    (
+        "palette_white_gold",
+        3,
+        (
+            "白金", "白红金", "黑金", "香槟",
+            "white-and-gold", "champagne", "ivory-and-gold",
+        ),
+    ),
+    (
+        "silhouette_long_dress",
+        3,
+        (
+            "长裙", "礼服", "洋装", "长摆", "纱裙", "高开叉", "礼裙",
+            "gown", "long dress", "evening dress", "slit dress", "high slit", "halter",
+        ),
+    ),
+    (
+        "silhouette_suit_jacket",
+        3,
+        (
+            "西装", "夹克", "外套", "制服", "燕尾", "风衣",
+            "blazer", "suit", "jacket", "trench coat", "tailcoat", "uniform",
+        ),
+    ),
+    # Signature weapons / headgear / wings (structural anchor cloning trigger)
+    (
+        "weapon_sword",
+        4,
+        (
+            "剑", "刀", "细剑", "剑士", "手杖剑",
+            "sword", "katana", "rapier", "blade", "saber",
+        ),
+    ),
+    (
+        "prop_hat",
+        4,
+        (
+            "礼帽", "宽檐帽", "帽子",
+            "wide-brim hat", "top hat", "fedora", "beret", "witch hat",
+        ),
+    ),
+    (
+        "prop_umbrella",
+        4,
+        (
+            "洋伞", "油纸伞", "雨伞",
+            "umbrella", "parasol",
+        ),
+    ),
+    (
+        "prop_wings_feathers",
+        4,
+        (
+            "羽翼", "羽饰", "翅膀",
+            "wings", "feathered", "wing motif",
+        ),
+    ),
+)
+
+_HUMAN_ONLY_MARKERS: tuple[str, ...] = (
+    "基准人形",
+    "无兽耳",
+    "不要兽耳",
+    "严禁兽耳",
+    "严禁任何兽耳",
+    "不要猫耳",
+    "不要角",
+    "no animal ears",
+    "no cat ears",
+    "no fox ears",
+    "no horns",
+    "no tail",
+    "baseline_humanoid",
+    "strictly human",
+    "human only",
+)
+
+_NONHUMAN_REQUEST_MARKERS: tuple[str, ...] = (
+    "兽耳",
+    "狐耳",
+    "猫耳",
+    "兔耳",
+    "狼耳",
+    "恶魔角",
+    "龙角",
+    "羊角",
+    "魅魔",
+    "翅膀",
+    "尾巴",
+    "fox ears",
+    "cat ears",
+    "animal ears",
+    "kemonomimi",
+    "succubus",
+    "demon horns",
+    "dragon horns",
+    "wings",
+    "fluffy tail",
+)
+
+
+def _flatten_context_text(value: Any) -> list[str]:
+    """Collect readable strings from nested request/brief context for trait matching."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        stripped = value.strip()
+        return [stripped] if stripped else []
+    if isinstance(value, Mapping):
+        parts: list[str] = []
+        for key, item in value.items():
+            if str(key) in {"exclude_canonical_character_ids", "preferred_roles", "canon_id", "variant_type"}:
+                continue
+            parts.extend(_flatten_context_text(item))
+        return parts
+    if isinstance(value, (list, tuple, set)):
+        parts = []
+        for item in value:
+            parts.extend(_flatten_context_text(item))
+        return parts
+    return []
+
+
+def _extract_visual_traits(text: str) -> dict[str, int]:
+    """Return matched coarse visual trait weights from Chinese/English descriptions."""
+    lowered = text.lower()
+    matched: dict[str, int] = {}
+    for trait_name, weight, keywords in _VISUAL_TRAIT_KEYWORDS:
+        if any(keyword in lowered for keyword in keywords):
+            matched[trait_name] = weight
+    return matched
+
+
+def _target_is_human_only(target_text: str) -> bool:
+    """Detect when the target explicitly forbids nonhuman ears/horns/tails."""
+    lowered = target_text.lower()
+    if any(marker in lowered for marker in _HUMAN_ONLY_MARKERS):
+        return True
+    # Strip explicit Chinese/English negations before checking for positive nonhuman requests.
+    return False
+
+
+def _compute_reference_collision_score(
+    item: StyleReference,
+    target_traits: Mapping[str, int],
+    *,
+    target_human_only: bool,
+) -> int:
+    """Score visual identity overlap between a style reference and the target character.
+
+    Higher score means greater risk that an image model will accidentally copy
+    the reference character's face/hair/costume instead of only its rendering style.
+    """
+    if not target_traits and not target_human_only:
+        return 0
+    ref_text = " ".join((item.character_name, *item.selection_reason))
+    ref_traits = _extract_visual_traits(ref_text)
+    score = sum(
+        weight
+        for trait_name, weight in target_traits.items()
+        if trait_name in ref_traits
+    )
+    # Cross-check silver/white hair <-> pale lavender-silver hair overlap explicitly.
+    if (
+        "hair_silver_white" in ref_traits
+        and "hair_purple" in target_traits
+        and "hair_silver_white" not in target_traits
+    ):
+        score += 2
+    if target_human_only and str(item.nonhuman_level or "").strip().lower() != "human":
+        score += 4
+    return score
+
+
 def _select_references(
     candidates: Sequence[StyleReference],
     requested_roles: Sequence[str],
     limit: int,
     context: Mapping[str, Any],
     excluded: set[str],
-) -> list[StyleReference]:
-    """Greedy stable selection: role fit first, quality second, character diversity third."""
+) -> tuple[list[StyleReference], bool, list[str]]:
+    """Greedy stable selection: role fit first, anti-collision second, quality third, character diversity fourth."""
     role_weights = {
         "overall_character_art": 5,
         "face_eye_skin": 4,
@@ -555,15 +812,45 @@ def _select_references(
         "ornament_language": 1,
     }
     context_key = json.dumps(context, ensure_ascii=False, sort_keys=True, default=str)
+    target_text = " ".join(_flatten_context_text(context))
+    target_traits = _extract_visual_traits(target_text)
+    target_human_only = _target_is_human_only(target_text)
+    anti_collision_active = bool(target_traits or target_human_only)
 
-    def key(item: StyleReference) -> tuple[int, int, str, str]:
+    eligible = [item for item in candidates if item.canonical_character_id not in excluded]
+    collision_scores = {
+        item.reference_id: _compute_reference_collision_score(
+            item,
+            target_traits,
+            target_human_only=target_human_only,
+        )
+        for item in eligible
+    }
+
+    skipped_colliding: list[str] = []
+    if anti_collision_active:
+        low_collision = [
+            item for item in eligible
+            if collision_scores[item.reference_id] < _SEVERE_COLLISION_THRESHOLD
+        ]
+        min_safe_pool = min(2, limit)
+        if len(low_collision) >= min_safe_pool:
+            skipped_colliding = [
+                item.reference_id
+                for item in eligible
+                if collision_scores[item.reference_id] >= _SEVERE_COLLISION_THRESHOLD
+            ]
+            eligible = low_collision
+
+    def key(item: StyleReference) -> tuple[int, int, int, str, str]:
         role_score = sum(role_weights.get(role, 0) for role in item.roles)
         if requested_roles:
             role_score = sum(10 if role in requested_roles else 0 for role in item.roles)
+        collision = collision_scores.get(item.reference_id, 0)
         stable_tie = hashlib.sha256(f"{context_key}:{item.reference_id}".encode("utf-8")).hexdigest()
-        return (-role_score, -item.quality_rank, stable_tie, item.reference_id)
+        return (-role_score, collision, -item.quality_rank, stable_tie, item.reference_id)
 
-    ordered = sorted((item for item in candidates if item.canonical_character_id not in excluded), key=key)
+    ordered = sorted(eligible, key=key)
     selected: list[StyleReference] = []
     used_characters: set[str] = set()
     for item in ordered:
@@ -572,7 +859,7 @@ def _select_references(
         selected.append(item)
         used_characters.add(item.canonical_character_id)
         if len(selected) == limit:
-            return selected
+            return selected, anti_collision_active, skipped_colliding
     # If a future manifest has too few unique characters, fill the requested cap
     # rather than failing an otherwise usable local library.
     for item in ordered:
@@ -580,7 +867,7 @@ def _select_references(
             selected.append(item)
         if len(selected) == limit:
             break
-    return selected
+    return selected, anti_collision_active, skipped_colliding
 
 
 def _sha256(path: Path) -> str:

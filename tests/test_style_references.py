@@ -21,6 +21,7 @@ from runtime.style_references import (
     build_style_conditioning_context,
     load_reference_conditioning_config,
     resolve_asset_root,
+    resolve_style_reference_bundle,
     resolve_style_references,
 )
 
@@ -360,13 +361,16 @@ def test_default_reference_style_policy_is_shared_across_modes(tmp_path: Path) -
 
 def test_prompt_compiler_mentions_reference_usage_policy(tmp_path: Path) -> None:
     context = build_style_conditioning_context("genshin_impact", asset_root=_fixture_library(tmp_path))
-    prompt = PromptCompiler().compile(
+    compiled = PromptCompiler().compile(
         character_visual_style="clean contemporary gacha anime",
         visual_context_firewall={"visual_context_firewall_applied": True},
         reference_conditioning=context,
-    ).prompt
-    assert "style references" in prompt
-    assert "unlocked design space" in prompt
+    )
+    assert "style references" in compiled.prompt
+    assert "rendering-technique" in compiled.prompt
+    assert "unlocked design space" not in compiled.prompt
+    assert "rendering-technique swatches ONLY" in compiled.image_prompt
+    assert "hair bun, hairpins" in compiled.image_prompt
 
 
 def test_debug_trace_contains_reference_selection(tmp_path: Path) -> None:
@@ -400,3 +404,64 @@ def test_overrides_short_aliases_win_over_local_yaml_config(tmp_path: Path) -> N
     assert updated.max_images == 2
     disabled = load_reference_conditioning_config(cfg_path, overrides={"enabled": False})
     assert disabled.enabled is False
+
+
+def test_anti_collision_routing_skips_visually_colliding_style_reference(tmp_path: Path) -> None:
+    asset_root = _fixture_library(tmp_path)
+    manifest_path = asset_root / "game_style_references" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    refs = manifest["games"]["genshin_impact"]["references"]
+    # Ref 0 mirrors target (silver-white hair + purple high-slit dress + sword + nonhuman horns);
+    # Refs 1..3 are visually contrasting characters in the same game.
+    refs[0]["character_name"] = "Zankou-like"
+    refs[0]["nonhuman_level"] = "light_nonhuman"
+    refs[0]["selection_reason"] = ["银白长发配白紫红长裙与鬼角，手持长剑"]
+    refs[1]["character_name"] = "RedJacket"
+    refs[1]["nonhuman_level"] = "human"
+    refs[1]["selection_reason"] = ["红发、黑夹克与短裤"]
+    refs[2]["character_name"] = "BlondeHat"
+    refs[2]["nonhuman_level"] = "human"
+    refs[2]["selection_reason"] = ["金发、宽檐帽与长外套"]
+    refs[3]["character_name"] = "BlueShort"
+    refs[3]["nonhuman_level"] = "human"
+    refs[3]["selection_reason"] = ["蓝黑短发配黑色西装"]
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    bundle = resolve_style_reference_bundle(
+        "genshin_impact",
+        max_images=3,
+        context={
+            "original_user_input": "银白长发、深紫高开叉礼服裙、手持细剑的成年女性，基准人形严禁兽耳和角",
+            "creative_brief": {
+                "hair_design": "frost-silver long wavy hair",
+                "costume_architecture": "deep indigo-purple high-slit halter gown",
+                "iconic_anchor": "ice-crystal rapier sword",
+            },
+        },
+        asset_root=asset_root,
+    )
+    selected_ids = [ref.reference_id for ref in bundle.references]
+    assert refs[0]["id"] not in selected_ids
+    assert "anti_collision_style_routing" in bundle.selection_reason
+    assert any(refs[0]["id"] in warning for warning in bundle.warnings)
+    assert len(selected_ids) == 3
+
+
+def test_anti_collision_routing_penalizes_nonhuman_refs_for_human_only_target(tmp_path: Path) -> None:
+    asset_root = _fixture_library(tmp_path)
+    manifest_path = asset_root / "game_style_references" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    refs = manifest["games"]["genshin_impact"]["references"]
+    refs[0]["nonhuman_level"] = "light_nonhuman"
+    refs[1]["nonhuman_level"] = "light_nonhuman"
+    refs[2]["nonhuman_level"] = "human"
+    refs[3]["nonhuman_level"] = "human"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    bundle = resolve_style_reference_bundle(
+        "genshin_impact",
+        max_images=2,
+        context={"original_user_input": "现代都市基准人形少女，绝对不要兽耳和尾巴"},
+        asset_root=asset_root,
+    )
+    assert [ref.nonhuman_level for ref in bundle.references] == ["human", "human"]

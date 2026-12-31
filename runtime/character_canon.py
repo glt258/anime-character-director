@@ -441,7 +441,12 @@ def compile_same_character_request(
         bundle = resolve_style_reference_bundle(
             style_id,
             max_images=capped_style_count,
-            context={"canon_id": f"{canon.character_id}:{canon.canon_version}", "variant_type": vtype},
+            context={
+                "canon_id": f"{canon.character_id}:{canon.canon_version}",
+                "variant_type": vtype,
+                "creative_brief": canon.creative_brief,
+                "variant_request": req_text,
+            },
             asset_root=asset_root,
         )
         if bundle.available and bundle.references:

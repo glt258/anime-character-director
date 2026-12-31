@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.5.1 — 2026-12-31
+
+**Anti-Collision Style Reference Routing & Anti-Cloning Guardrails**
+
+### English
+
+- **Anti-collision style reference routing (`runtime/style_references.py`).** Scores visual trait collisions (hair color, dominant palette/dress silhouette, iconic weapons/headgear, and human-only vs. `light_nonhuman` ear/horn risk) between the target character brief and local game style references. Automatically skips high-collision reference characters when contrasting same-game references exist so ImageGen learns rendering technique without cloning a reference character's identity.
+- **Full target-context forwarding (`runtime/interaction_runtime.py`, `runtime/character_canon.py`).** Passes `original_user_input`, `creative_brief`, `explicit_constraints`, and v1.5 `variant_request` into the style reference router across both fresh character creation and Same-Character variant compilation.
+- **Strict rendering-technique-only prompt contract (`runtime/regional_style_runtime.py`).** Replaces `"primary visual anchor"` and removes legacy `"unlocked design space"` wording allowing references to influence silhouette, costume structure, or ornaments; reframes attached style references as `"2D rendering-technique swatches ONLY"` with explicit non-cloning avoid clauses.
+- **Post-generation Anti-Cloning Gate (`SKILL.md`) & tests (`tests/test_style_references.py`).** Adds a blocking `Mandatory Post-Generation Originality & Anti-Cloning Gate` (`IDENTITY_LEAKAGE_FAIL`) whenever local style references are attached, plus unit tests covering visual collision skipping and human-only nonhuman-ref penalization (528 passing tests).
+
+### 中文
+
+- **反向冲突风格选图（`runtime/style_references.py`）。** 在选择本地游戏画风参考图时，自动比对目标角色与参考角色的发色、主色/裙型、标志武器/头饰，以及基准人形目标对 `light_nonhuman` 参考图的防兽耳/鬼角串台风险；当同游戏存在反差参考图时自动跳过高碰撞角色，确保只学画风笔触与光影而不抄参考角色造型。
+- **全链路设计上下文透传（`runtime/interaction_runtime.py`、`runtime/character_canon.py`）。** 将 `original_user_input`、`creative_brief`、`explicit_constraints` 及 v1.5 `variant_request` 完整透传至风格参考路由器，新角色立绘与同角色衍生流程均生效。
+- **收紧纯渲染技法 Prompt 边界（`runtime/regional_style_runtime.py`）。** 移除旧版允许参考图影响剪影、服装结构与饰品的条款，将 `"primary visual anchor"` 收紧为 `"2D rendering-technique swatches ONLY"`，并在 `Avoid:` 明确禁止借用参考角色的五官、发髻、发卡、领口、开叉裙型、兽耳/鬼角与剪影。
+- **交付前防抄袭门禁与单测（`SKILL.md`、`tests/test_style_references.py`）。** 新增 `Mandatory Post-Generation Originality & Anti-Cloning Gate`（命中串台即标记 `IDENTITY_LEAKAGE_FAIL` 阻断交付并换图重出），补充反向冲突选图与基准人形防串台单测，全量测试扩充至 528 项。
+
 ## v1.5.0 — 2026-12-30
 
 **Same-Character Canon & Multi-Asset Production**
